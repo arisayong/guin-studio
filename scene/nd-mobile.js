@@ -95,9 +95,11 @@ html.ndm-wait #app-layout,html.ndm-wait .main-content{visibility:hidden}
 #ndm .m-row{display:flex;align-items:center;gap:8px;min-width:0}
 #ndm .m-ell{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ปฏิทินเดือน */
-#ndm .m-mon{display:flex;align-items:center;justify-content:center;gap:16px}
-#ndm .m-mon b{font-size:21px}
-#ndm .m-mon button{width:40px;height:40px;border:0;background:transparent;color:#6d819c;font-size:22px}
+#ndm .m-mon{display:flex;align-items:center;gap:4px}
+#ndm .m-mon b{font-size:20px;flex:0 1 auto;text-align:center;min-width:110px;white-space:nowrap}
+#ndm .m-mon>button:not(.m-flt){width:44px;height:44px;flex-shrink:0;border:0;background:transparent;color:#9fb0c6;font-size:24px}
+#ndm .m-flt{margin-left:auto;flex-shrink:0;height:38px;padding:0 10px;border:1px solid #2a3d5c;border-radius:10px;background:transparent;font-size:12.5px;color:#c9d6e8;display:flex;align-items:center;gap:4px;white-space:nowrap}
+#ndm .m-flt .m-badge{position:static;margin-left:2px}
 #ndm .m-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12.5px;color:#9fb0c6;border-bottom:2px solid #2a3547;padding-bottom:5px;margin:0 -8px}
 #ndm .m-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:28px 20px 20px 20px 14px;row-gap:2px;border-bottom:1px solid #222c3b;padding-top:3px;margin:0 -8px}
 #ndm .m-dc{grid-row:1/span 5;margin:0 1px;border-radius:9px;border:2px solid transparent;background:transparent;padding:2px 0 0;display:flex;flex-direction:column;align-items:center}
@@ -138,13 +140,15 @@ html.ndm-wait #app-layout,html.ndm-wait .main-content{visibility:hidden}
 
 /* ════════ ปฏิทินบริษัท: นัด/อีเวนต์ทีม + ของฉัน + To-do (ที่เดียวกับปฏิทินบนคอม) ════════ */
 const canSeeTeam=()=>{ const u=CU()||{}; return u.role==='admin'||u.role==='manager'||u.acct===true||isEmp(); };
-const CAL={team:{}, mine:{}, ttags:null, tags:null, live:false};
+const CAL={team:{}, mine:{}, ttags:null, tags:null, pcol:{}, live:false};
+const SW=['#D50000','#E67C73','#F4511E','#F6BF26','#33B679','#0B8043','#039BE5','#3F51B5','#7986CB','#8E24AA','#616161','#00ACC1','#FF7043','#C0CA33'];
+const swHTML=(cur,fn)=>`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="m-chip ${cur?'':'on'}" style="height:32px" onclick="${fn}('')">ปกติ</button>${SW.map(c=>`<button aria-label="สี ${c}" onclick="${fn}('${c}')" style="width:32px;height:32px;border-radius:16px;border:${cur===c?'3px solid #fff':'0'};background:${c};padding:0"></button>`).join('')}</div>`;
 const DEF_TT={meet:{name:'ประชุม / มีตติ้ง',color:'#0487E2'},work:{name:'งาน',color:'#0463CA'},off:{name:'วันหยุด / ลา',color:'#65C2F5'},tax:{name:'ส่งภาษี / บัญชี',color:'#09B1EC'},other:{name:'อื่น ๆ',color:'#7B8BA1'}};
 const DEF_TG={t1:{name:'ส่วนตัว',color:'#8E24AA'},t2:{name:'งาน',color:'#F4511E'}};
 const TG=sc=>sc==='team'?(CAL.ttags||DEF_TT):(CAL.tags||DEF_TG);
 function calAttach(){ if(CAL.live) return; const db=DB(), uid=safe(()=>CU().uid,''); if(!db||!uid) return; CAL.live=true;
   const on=(p,k)=>{ try{ db.ref(p).on('value', sn=>{ CAL[k]=sn.val()||(/tags/.test(k)?null:{}); soft(); }, ()=>{}); }catch(e){} };
-  if(canSeeTeam()){ on('teamcal/events','team'); on('teamcal/tags','ttags'); }
+  if(canSeeTeam()){ on('teamcal/events','team'); on('teamcal/tags','ttags'); on('teamcal/pcolor','pcol'); }
   on('privcal/'+uid+'/events','mine'); on('privcal/'+uid+'/tags','tags'); }
 // ตัวกรองหมวดหมู่ — ใช้ค่าเดียวกับปฏิทินบนคอม (localStorage guin3_cal_v2.L) เปิด/ปิดที่ไหนก็ตรงกัน
 const LSK='guin3_cal_v2';
@@ -154,9 +158,9 @@ const tPar=(T,id)=>{ const p=T[id]&&T[id].parent; return p&&p!==id&&T[p]?p:''; }
 function tagOn(sc,id,L){ const M=L[sc==='team'?'tt':'tags']||{}, T=TG(sc); let x=id, g=0; while(x&&g++<9){ if(M[x]===false) return false; x=tPar(T,x); } return true; }
 function evItems(L){ const out=[];
   if(canSeeTeam()&&L.teamOn&&L.events) Object.values(CAL.team||{}).forEach(e=>{ if(!e||!e.start) return; if(e.cat&&TG('team')[e.cat]&&!tagOn('team',e.cat,L)) return;
-    out.push({key:'t:'+e.id, ev:'team', id:e.id, code:'', ph:e.title||'', color:(TG('team')[e.cat]||{}).color||e.color||'#0487E2', s:e.start, e:e.end&&e.end>=e.start?e.end:e.start, time:e.time||'', done:false, who:''}); });
+    out.push({key:'t:'+e.id, ev:'team', id:e.id, code:'', ph:e.title||'', color:e.color||(TG('team')[e.cat]||{}).color||'#0487E2', s:e.start, e:e.end&&e.end>=e.start?e.end:e.start, time:e.time||'', done:false, who:''}); });
   if(L.me) Object.values(CAL.mine||{}).forEach(e=>{ if(!e||!e.start||!tagOn('me',e.tag,L)) return;
-    out.push({key:'m:'+e.id, ev:'mine', id:e.id, code:'', ph:e.title||'', color:(TG('me')[e.tag]||{}).color||'#8E24AA', s:e.start, e:e.end&&e.end>=e.start?e.end:e.start, time:e.time||'', done:false, who:''}); });
+    out.push({key:'m:'+e.id, ev:'mine', id:e.id, code:'', ph:e.title||'', color:e.color||(TG('me')[e.tag]||{}).color||'#8E24AA', s:e.start, e:e.end&&e.end>=e.start?e.end:e.start, time:e.time||'', done:false, who:''}); });
   if(L.me&&L.todo) Object.values(TODO||{}).forEach(t=>{ if(t&&t.due) out.push({key:'d:'+t.id, ev:'todo', id:t.id, code:'', ph:'☑ '+(t.text||''), color:'#FBBC04', s:t.due, e:t.due, time:'', done:!!t.done, who:''}); });
   return out; }
 
@@ -172,8 +176,8 @@ function calItems(onlyMine){
     PH.forEach(P=>{ const x=(p.phases||{})[P.k]; if(!x) return; const s=dOnly(x.startDate)||dOnly(x.deadline), e=dOnly(x.deadline)||s; if(!s) return;
       const pw=ws.filter(w=>w&&pre(w)===P.s);
       if(onlyMine&&!isMgr()&&!pw.some(w=>w.id===me)) return;
-      out.push({key:p.id+'|'+P.k, pid:p.id, k:P.k, code:code(p), ph:P.name, color:P.color, s, e:e<s?s:e, time:x.submitTime||'', done:x.status==='done', who:[...new Set(pw.map(w=>nick(w.id)).filter(Boolean))].join(',')}); });
-    const dl=dOnly(p.deadline); if(dl&&!onlyMine&&L.mEnd) out.push({key:p.id+'|end', pid:p.id, k:'end', code:code(p), ph:'🏁 ส่งลูกค้า', color:'#7fb8ff', s:dl, e:dl, time:dlTime(p), done:false, who:''});
+      out.push({key:p.id+'|'+P.k, pid:p.id, k:P.k, code:code(p), ph:P.name, color:(CAL.pcol||{})[p.id]||P.color, s, e:e<s?s:e, time:x.submitTime||'', done:x.status==='done', who:[...new Set(pw.map(w=>nick(w.id)).filter(Boolean))].join(',')}); });
+    const dl=dOnly(p.deadline); if(dl&&!onlyMine&&L.mEnd) out.push({key:p.id+'|end', pid:p.id, k:'end', code:code(p), ph:'🏁 ส่งลูกค้า', color:(CAL.pcol||{})[p.id]||'#7fb8ff', s:dl, e:dl, time:dlTime(p), done:false, who:''});
   });
   return out;
 }
@@ -225,8 +229,8 @@ function calHTML(){
   const mine=!(isAdm()||(isEmp()&&S.calMode==='team')||isMgr()), items=calItems(mine&&!isMgr());
   const y=S.cur.getFullYear(), m=S.cur.getMonth(), first=new Date(y,m,1), start=addD(first,-first.getDay()), rows=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7), t=TODAY();
   let h=`${isEmp()&&!isAdm()&&!isMgr()?`<div class="m-seg">${[['mine','ของฉัน'],['team','ทั้งทีม']].map(([k,l])=>`<button class="${S.calMode===k?'on':''}" onclick="NDM.set('calMode','${k}')">${l}</button>`).join('')}</div>`:''}
-    <div class="m-mon" style="position:relative"><button aria-label="เดือนก่อน" onclick="NDM.mon(-1)">‹</button><b onclick="NDM.today()">${TM[m]} ${y+543}</b><button aria-label="เดือนถัดไป" onclick="NDM.mon(1)">›</button>
-      <button aria-label="เลือกหมวดหมู่ที่จะดู" onclick="NDM.filt()" style="position:absolute;right:0;top:2px;width:auto!important;height:36px!important;padding:0 10px;border:1px solid #2a3d5c!important;border-radius:10px;font-size:12.5px!important;color:#c9d6e8!important;display:flex;align-items:center;gap:4px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg>หมวดหมู่${filtOff()?` <span class="m-badge" style="position:static;margin-left:2px">${filtOff()}</span>`:''}</button></div>
+    <div class="m-mon"><button aria-label="เดือนก่อน" onclick="NDM.mon(-1)">‹</button><b onclick="NDM.today()">${TM[m]} ${y+543}</b><button aria-label="เดือนถัดไป" onclick="NDM.mon(1)">›</button>
+      <button class="m-flt" aria-label="เลือกหมวดหมู่ที่จะดู" onclick="NDM.filt()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg>หมวดหมู่${filtOff()?` <span class="m-badge">${filtOff()}</span>`:''}</button></div>
     <div><div class="m-dow">${WD.map((w,i)=>`<span style="${i===0?'color:#ff6b6b':''}">${w}.</span>`).join('')}</div>`;
   for(let r=0;r<rows;r++){ const ws=addD(start,r*7), wsY=ymd(ws), weY=ymd(addD(ws,6));
     let cells='', bars='', more={};
@@ -265,6 +269,7 @@ function sheetEv(){ const f=evRaw(S.sheet.key); if(!f||!f.raw) return '<div clas
     <div class="m-lbl">ถึงวันที่<div class="m-step"><button ${ok?'':'disabled'} onclick="NDM.evd('e',-1)">−1</button><div>${thDW(d.e)}</div><button ${ok?'':'disabled'} onclick="NDM.evd('e',1)">+1</button></div></div>
     <div class="m-grid2"><label class="m-lbl">เวลาเริ่ม<input type="time" class="m-in" value="${E(d.time)}" ${ok?'':'disabled'} onchange="NDM.ev('time',this.value,1)"></label><label class="m-lbl">ถึง<input type="time" class="m-in" value="${E(d.endTime)}" ${ok?'':'disabled'} onchange="NDM.ev('endTime',this.value,1)"></label></div>
     <div class="m-lbl">หมวดหมู่<div style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(T).map(id=>`<button class="m-chip" style="${cur===id?`background:${T[id].color};border-color:${T[id].color};color:${tcOf(T[id].color)}`:''}" ${ok?'':'disabled'} onclick="NDM.ev('${sc==='team'?'cat':'tag'}','${A(id)}')">${E(T[id].name)}</button>`).join('')}</div></div>
+    ${ok?`<div class="m-lbl">สี (ปกติ = ตามหมวดหมู่)${swHTML(d.color,'NDM.evc')}</div>`:''}
     <label class="m-lbl">รายละเอียด<textarea class="m-in" rows="3" ${ok?'':'disabled'} oninput="NDM.ev('note',this.value,1)">${E(d.note)}</textarea></label>
     ${ok?`<button class="m-btn m-pri" style="height:52px;font-size:16px" onclick="NDM.evSave()">บันทึก</button><button class="m-btn" style="color:#ff9aa6;border-color:#5a2a33" onclick="NDM.evDel()">ลบรายการนี้</button>`:'<div class="m-mut" style="text-align:center">แก้ได้เฉพาะคนสร้างและแอดมิน</div>'}`; }
 function dayItems(){ const mine=!(isAdm()||(isEmp()&&S.calMode==='team')||isMgr()); return calItems(mine&&!isMgr()).filter(e=>e.s<=S.day&&e.e>=S.day); }
@@ -322,6 +327,7 @@ function sheetProj(){ const p=projs().find(x=>x.id===S.sheet.pid); if(!p) return
       ${isAdm()?`<div class="m-grid2"><label class="m-lbl">เรทลูกค้า (${E(({'per-minute':'ต่อนาที','flat':'เหมา'})[p.budgetType||'flat']||'ต่อหน่วย')})<input type="number" inputmode="decimal" class="m-in" value="${E(d.rate)}" oninput="NDM.pv('rate',this.value,1)"></label>
         <label class="m-lbl">ลูกค้าหัก (%)<input type="number" inputmode="decimal" class="m-in" value="${E(d.cut||'')}" placeholder="0 = ไม่หัก" oninput="NDM.pv('cut',this.value,1)"></label></div>
         <div class="m-grid2" id="ndm-psum"><div class="m-stat"><span class="m-mut">งบหลังหัก</span><b style="font-size:16px">${B(net)}</b></div><div class="m-stat"><span class="m-mut">กำไรคร่าว ๆ</span><b style="font-size:16px;color:#7fe3bd">${B(net-cost(p))}</b></div></div>`:''}
+      ${canSeeTeam()?`<div class="m-lbl">สีโปรเจกต์ในปฏิทิน (ทั้งทีมเห็นเหมือนกัน)${swHTML((CAL.pcol||{})[p.id]||'','NDM.pcolS')}</div>`:''}
       <label class="m-lbl">หมายเหตุ / บรีฟ<textarea class="m-in" rows="3" oninput="NDM.pv('note',this.value,1)">${E(d.note)}</textarea></label>
       <button class="m-btn" style="${d.done?'background:#123a2e;border-color:#1d4a3b;color:#7fe3bd':''}" onclick="NDM.pv('done',${d.done?0:1})">${d.done?'✓ โปรเจกต์นี้เสร็จแล้ว (แตะเพื่อยกเลิก)':'ติ๊กว่าโปรเจกต์นี้เสร็จแล้ว'}</button>`
     :`${(p.workers||[]).filter(w=>w&&pre(w)!=='mgr').map((w,i)=>{ const P=PH.find(x=>x.s===pre(w))||{name:pre(w),color:'#888'}, idx=(p.workers||[]).indexOf(w), lk=lockW(w);
@@ -489,12 +495,16 @@ const NDM=window.NDM={
   fl(k){ const L=FL(); L[k]=L[k]===false; setFL(L); render(); },
   tg(sc,id){ id=decodeURIComponent(id); const L=FL(), m=sc==='team'?'tt':'tags'; L[m]=L[m]||{}; L[m][id]=L[m][id]===false; setFL(L); render(); },
   openEv(key){ const f=evRaw(key); if(!f||!f.raw) return; const r=f.raw;
-    S.sheet={type:'ev', key, dr:{title:r.title||'', s:r.start, e:r.end&&r.end>=r.start?r.end:r.start, time:r.time||'', endTime:r.endTime||'', note:r.note||'', cat:r.cat||'', tag:r.tag||''}}; renderSheet(); },
+    S.sheet={type:'ev', key, dr:{title:r.title||'', s:r.start, e:r.end&&r.end>=r.start?r.end:r.start, time:r.time||'', endTime:r.endTime||'', note:r.note||'', cat:r.cat||'', tag:r.tag||'', color:r.color||''}}; renderSheet(); },
+  evc(c){ S.sheet.dr.color=c; renderSheet(); },
+  pcolS(c){ if(S.sheet&&S.sheet.pid) NDM.pcol(encodeURIComponent(S.sheet.pid), c).then(()=>renderSheet()); },
+  async pcol(pid,c){ pid=decodeURIComponent(pid); const o={...(CAL.pcol||{})}; if(c) o[pid]=c; else delete o[pid]; try{ await DB().ref('teamcal/pcolor').set(o); CAL.pcol=o; toastM(c?'🎨 เปลี่ยนสีโปรเจกต์แล้ว':'ใช้สีปกติแล้ว'); render(); }catch(e){ toastM('บันทึกสีไม่สำเร็จ','error'); } },
   ev(k,v,quiet){ S.sheet.dr[k]=(k==='cat'||k==='tag')?decodeURIComponent(v):v; if(!quiet) renderSheet(); },
   evd(f,n){ const d=S.sheet.dr; d[f]=shift(d[f],n); if(d.e<d.s){ if(f==='s') d.e=d.s; else d.s=d.e; } renderSheet(); },
   async evSave(){ const f=evRaw(S.sheet.key); if(!f||!f.raw) return; const d=S.sheet.dr; if(!String(d.title).trim()){ toastM('ใส่ชื่อก่อน','warn'); return; }
     const now=new Date().toISOString(), u=CU()||{}, ev={...f.raw, title:String(d.title).trim(), start:d.s, end:d.e, time:d.time||'', endTime:d.endTime||'', note:String(d.note||'').trim(), upd:now, updBy:u.nickname||u.email||''};
     if(f.sc==='team') ev.cat=d.cat||ev.cat||'other'; else ev.tag=d.tag||ev.tag||'';
+    if(d.color) ev.color=d.color; else delete ev.color;
     try{ await DB().ref((f.sc==='team'?'teamcal/events/':'privcal/'+u.uid+'/events/')+ev.id).set(ev); toastM('บันทึกแล้ว'); S.sheet=null; render(); }catch(e){ toastM('บันทึกไม่สำเร็จ: '+e.message,'error'); } },
   async evDel(){ const f=evRaw(S.sheet.key); if(!f||!f.raw||!confirm('ลบ "'+(f.raw.title||'')+'"?')) return; const u=CU()||{};
     try{ await DB().ref((f.sc==='team'?'teamcal/events/':'privcal/'+u.uid+'/events/')+f.raw.id).remove(); toastM('ลบแล้ว'); S.sheet=null; render(); }catch(e){ toastM('ลบไม่สำเร็จ','error'); } },

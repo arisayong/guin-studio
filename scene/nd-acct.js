@@ -163,7 +163,7 @@ function render(){ const b=$('nd-acct-body'); if(!b||!D) return; const C=compute
   const steps=['s1','s2','s3','s4','s5','s6'], done=steps.filter(stepDone).length;
   // 1 รอบจ่ายทีมงาน
   const s1=`<table><tr><th>รอบ</th><th class="r">คน</th><th class="r">ใบสำคัญจ่าย</th><th class="r">50 ทวิ</th><th class="r">ส่งเมลแล้ว</th><th class="r">โอนสุทธิ</th></tr>${C.rounds.map(r=>`<tr><td>${r.r===1?'1–15':'16–สิ้นเดือน'} ${E(mLabel(MONTH))}</td><td class="r">${r.people}</td><td class="r">${r.list.length}</td><td class="r">${r.wht}/${r.needWht}</td><td class="r">${r.sent}/${r.list.length}</td><td class="r">${B(r.net)}</td></tr>`).join('')}</table>
-    <div class="ac-row"><button class="btn btn-sm btn-outline" onclick="ACCT.zip()">⬇️ ใบสำคัญจ่ายทั้งเดือน (ZIP)</button><button class="btn btn-sm btn-outline" onclick="ACCT.csvPay()">⬇️ สรุปการโอนจ่าย (Excel/CSV)</button></div>`;
+    <div class="ac-row"><button class="btn btn-sm btn-outline" onclick="ACCT.zip()">⬇️ ใบสำคัญจ่ายทั้งเดือน (ZIP)</button><button class="btn btn-sm btn-outline" onclick="VBATCH.open()">⬇️ เลือกโหลดตามวัน</button><button class="btn btn-sm btn-outline" onclick="ACCT.csvPay()">⬇️ สรุปการโอนจ่าย (Excel/CSV)</button></div>`;
   const s1ok=C.vs.length&&C.rounds.every(r=>r.wht>=r.needWht);
   // 2 เงินเดือน
   const s2=C.salaried.length?`<table><tr><th>พนักงาน</th><th class="r">เงินเดือน</th><th class="r">ค่าอื่น</th><th class="r">สปส. ลูกจ้าง 5%</th><th class="r">สปส. นายจ้าง 5%</th></tr>${C.salaried.map(x=>`<tr><td>${E(x.name)}${x.base?'':' <span class="ac-pill ac-o">ยังไม่ใส่เงินเดือน</span>'}</td><td class="r">${B(x.base)}</td><td class="r">${B(x.allow)}</td><td class="r">${B(x.sso)}</td><td class="r">${B(x.sso)}</td></tr>`).join('')}</table>
@@ -398,4 +398,68 @@ if(/[?&]acct=debug/.test(location.search)) setTimeout(async function dbg(){
   setTimeout(dbg, 4000); }, 6000);
 document.addEventListener('DOMContentLoaded', ensurePage);
 window.addEventListener('load', ensurePage);
+})();
+
+/* ═══ ⬇️ โหลดใบสำคัญจ่ายย้อนหลัง (เลือกวันที่ออกใบ → โหลดทั้งหมด หรือเลือกเฉพาะบางใบ) ═══
+   ใช้ตอนส่งเมล/ส่งใบไปแล้วลืมโหลดเก็บ · สร้าง PDF ใหม่จากข้อมูลใบเดิม (เลขที่ / ยอด / รายการเหมือนเดิม) */
+(function(){
+const safe=(f,d)=>{ try{ const v=f(); return v==null?d:v; }catch(e){ return d; } };
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const pad=n=>String(n).padStart(2,'0'), ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dayOf=v=>{ const c=Date.parse(v.createdAt||''); if(!isNaN(c)) return ymd(new Date(c)); const m=String(v.date||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[1]+'-'+m[2]+'-'+m[3]:''; };
+const thD=k=>{ const [y,m,d]=k.split('-').map(Number); return d+' '+TM[m-1]+' '+(y+543); };
+const B=n=>'฿'+Math.round(+n||0).toLocaleString();
+const clean=x=>String(x).replace(/[\\\/:*?"<>|\s]+/g,'_');
+let ST={day:'', sel:{}, wht:true};
+const all=()=>(safe(()=>getDocsStore('vouchers'),[])||[]).filter(v=>v&&v.docNo&&!v.cancelled&&!v.voided);
+function days(){ const m={}; all().forEach(v=>{ const k=dayOf(v); if(k) m[k]=(m[k]||0)+1; }); return Object.keys(m).sort().reverse().map(k=>({k, n:m[k]})); }
+function listOf(k){ return all().filter(v=>dayOf(v)===k).sort((a,b)=>String(a.docNo).localeCompare(String(b.docNo))); }
+function nick(v){ const s=safe(()=>getStaffById(v.staffId),null)||{}; return s.nickname||v.staffNickname||v.staffName||''; }
+function render(){ const ov=document.getElementById('vb-ov'); if(!ov) return; const D=days(); if(!ST.day&&D.length) ST.day=D[0].k;
+  const L=ST.day?listOf(ST.day):[], nSel=L.filter(v=>ST.sel[v.docNo]!==false).length, today=ymd(new Date()), yest=ymd(new Date(Date.now()-864e5));
+  const lbl=k=>k===today?'วันนี้':k===yest?'เมื่อวาน':thD(k);
+  ov.querySelector('.vb-b').innerHTML=`
+    <div style="font-size:12.5px;color:var(--text2);margin-bottom:6px">เลือกวันที่ออกใบ / ส่งใบ (ขึ้นเฉพาะวันที่มีใบ)</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px">${D.slice(0,10).map(d=>`<button class="btn btn-sm ${ST.day===d.k?'btn-blue':'btn-outline'}" onclick="VBATCH.day('${d.k}')">${lbl(d.k)} <span style="opacity:.75">(${d.n})</span></button>`).join('')||'<span style="color:var(--text2)">ยังไม่มีใบสำคัญจ่ายที่บันทึกไว้</span>'}
+      <input type="date" value="${E(ST.day)}" onchange="VBATCH.day(this.value)" style="padding:5px 8px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:Kanit" title="เลือกวันอื่น"></div>
+    ${ST.day?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>${lbl(ST.day)} · ${L.length} ใบ</b>${L.length?`<label style="margin-left:auto;font-size:12.5px;cursor:pointer"><input type="checkbox" ${nSel===L.length?'checked':''} onchange="VBATCH.all(this.checked)"> เลือกทั้งหมด</label>`:''}</div>
+    <div style="max-height:46vh;overflow:auto;border:1px solid var(--border2);border-radius:10px">${L.map(v=>{ const on=ST.sel[v.docNo]!==false, it=(v.items||[]);
+      return `<label style="display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--border2);cursor:pointer"><input type="checkbox" ${on?'checked':''} onchange="VBATCH.tog('${E(v.docNo)}',this.checked)" style="width:17px;height:17px">
+        <div style="flex:1;min-width:0"><div><b style="color:var(--accent2)">${E(v.docNo)}</b> · <b>${E(nick(v))}</b></div><div style="font-size:11.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${it.length?E(it.map(x=>x.projName||'').filter(Boolean).slice(0,3).join(' · '))+(it.length>3?' +'+(it.length-3):''):E(v.note||'')}</div></div>
+        <b>${B(v.totalAmount||v.amount)}</b><button class="btn btn-xs btn-outline" onclick="event.preventDefault();VBATCH.one('${E(v.docNo)}')" title="โหลดใบนี้ใบเดียว">⬇️</button></label>`; }).join('')||'<div style="padding:16px;text-align:center;color:var(--text2)">ไม่มีใบสำคัญจ่ายในวันนี้</div>'}</div>
+    <label style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12.5px;cursor:pointer"><input type="checkbox" ${ST.wht?'checked':''} onchange="VBATCH.wht(this.checked)"> รวมหนังสือรับรอง 50 ทวิ ของใบเหล่านี้ด้วย (ถ้ามี)</label>`:''}`;
+  ov.querySelector('.vb-f').innerHTML=ST.day&&L.length?`<button class="btn btn-sm btn-outline" ${nSel&&nSel<L.length?'':'disabled'} onclick="VBATCH.go(0)">⬇️ โหลดเฉพาะที่เลือก (${nSel})</button><button class="btn btn-sm btn-blue" onclick="VBATCH.go(1)">⬇️ โหลดทั้งหมด (${L.length} ใบ)</button>`:'';
+}
+async function pdfOf(v){ const s=safe(()=>getStaffById(v.staffId),null)||{};
+  const o={vNo:v.docNo, staff:Object.assign({name:v.staffName,lastName:v.staffLastName,nickname:v.staffNickname,bank:v.bank,account:v.account}, s), items:v.items||[], date:v.date, note:v.note||'', whtNo:v.whtNo||''};
+  const r=await GDOC.voucherPages(o); return GDOC.toBlob(r.pages); }
+function save(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+async function build(vs){ if(!window.GDOC){ toast('ตัวสร้าง PDF ยังไม่พร้อม — รีเฟรชหน้าเว็บ','warn'); return; } if(!vs.length) return;
+  const W0=ST.wht?(safe(()=>ls('wht_docs'),[])||[]):[], W=Array.isArray(W0)?W0:Object.values(W0), wl=vs.map(v=>v.whtNo&&W.find(w=>w&&w.docNo===v.whtNo)).filter(Boolean);
+  safe(()=>showLoader(true));
+  try{ await GDOC.prep();
+    if(vs.length===1&&!wl.length){ save(await pdfOf(vs[0]), clean(vs[0].docNo+'_'+nick(vs[0]))+'.pdf'); toast('⬇️ โหลด '+vs[0].docNo+' แล้ว','success'); return; }
+    await _loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'); const zip=new JSZip();
+    for(const v of vs) zip.file('ใบสำคัญจ่าย/'+clean(v.docNo+'_'+nick(v))+'.pdf', await pdfOf(v));
+    for(const w of wl) zip.file('50ทวิ/'+clean(w.docNo+'_'+((w.payee||{}).name||''))+'.pdf', await GDOC.whtBlob(w));
+    save(await zip.generateAsync({type:'blob'}), 'ใบสำคัญจ่าย_'+ST.day+'_'+vs.length+'ใบ.zip');
+    toast('📦 โหลดใบสำคัญจ่าย '+vs.length+' ใบ'+(wl.length?' + 50 ทวิ '+wl.length+' ใบ':'')+' แล้ว','success');
+  }catch(e){ toast('สร้างไฟล์ไม่สำเร็จ: '+e.message,'error'); } finally{ safe(()=>showLoader(false)); } }
+window.VBATCH={
+  open(){ document.getElementById('vb-ov')?.remove(); ST={day:'', sel:{}, wht:ST.wht};
+    const ov=document.createElement('div'); ov.id='vb-ov'; ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:4000;display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.onclick=e=>{ if(e.target===ov) ov.remove(); };
+    ov.innerHTML=`<div style="background:var(--card);border:1px solid var(--border2);border-radius:14px;width:min(640px,100%);max-height:90vh;display:flex;flex-direction:column;font-family:Kanit;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border2)"><b style="font-size:16px">⬇️ โหลดใบสำคัญจ่ายย้อนหลัง</b><button class="btn btn-sm btn-outline" style="margin-left:auto" onclick="document.getElementById('vb-ov').remove()">✕ ปิด</button></div>
+      <div class="vb-b" style="padding:12px 16px;overflow:auto;flex:1"></div>
+      <div class="vb-f" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--border2)"></div></div>`;
+    document.body.appendChild(ov); render(); },
+  day(k){ if(!k) return; ST.day=k; ST.sel={}; render(); },
+  tog(no,on){ ST.sel[no]=on; render(); }, all(on){ listOf(ST.day).forEach(v=>{ ST.sel[v.docNo]=on; }); render(); }, wht(on){ ST.wht=on; },
+  go(everything){ const L=listOf(ST.day); build(everything?L:L.filter(v=>ST.sel[v.docNo]!==false)); },
+  one(no){ const v=all().find(x=>x.docNo===no); if(v) build([v]); }
+};
+// ปุ่มในหน้าประวัติเอกสาร (หน้าเอกสาร › ประวัติ)
+setInterval(()=>{ const h=document.getElementById('docs-history'); if(h&&!document.getElementById('vb-btn')){ const row=h.querySelector('div'); if(row){ const b=document.createElement('button'); b.id='vb-btn'; b.className='btn btn-sm btn-blue'; b.textContent='⬇️ โหลดใบสำคัญจ่ายย้อนหลัง'; b.onclick=()=>VBATCH.open(); row.appendChild(b); } } },1500);
 })();
