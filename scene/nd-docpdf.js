@@ -223,7 +223,7 @@ async function whtPages(d){ await prep(); const A=await assets(); LG=safe(()=>ls
    <div style="flex:1;display:grid;grid-template-columns:1fr 1fr">
     <div style="padding:8px;border-right:1px solid #111;font-size:10.5px"><b>คำเตือน</b> ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร</div>
     <div style="padding:8px;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11px">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ
-     <div class="gd-sg" style="margin-top:2mm"><div class="im">${A.sig?`<img src="${A.sig}">`:''}</div><div class="ln">ลงชื่อ ผู้จ่ายเงิน ( ${E(c.sth)} )</div><div class="rl">${dt} · ประทับตรานิติบุคคล (ถ้ามี)</div></div></div></div>
+     <div class="gd-sg" style="margin-top:2mm"><div class="im">${d.useStamp&&A.logo?`<img src="${A.logo}" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.3">`:''}${A.sig&&d.useSig!==false?`<img src="${A.sig}" style="position:relative">`:''}</div><div class="ln">ลงชื่อ ผู้จ่ายเงิน ( ${E(c.sth)} )</div><div class="rl">${dt} · ประทับตรานิติบุคคล (ถ้ามี)</div></div></div></div>
   </div><div class="gd-foot"><span>${E(c.en)}</span><span>${E(d.docNo||'')} · ฉบับที่ ${no}</span></div>`;
   return [one(1,'(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย ใช้แนบพร้อมกับแบบแสดงรายการภาษี)'), one(2,'(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย เก็บไว้เป็นหลักฐาน)')]; }
 

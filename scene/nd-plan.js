@@ -212,12 +212,12 @@ let DR=DR0();
 /* ── ข้อมูลพื้นฐาน ── */
 // ทุกงานอยู่ครบ — งานที่ยกเลิกแล้วอยู่ท้ายรายการ (เมเนเจอร์เห็นเฉพาะงานที่ตัวเองดูแล)
 const myProjects=()=>{ const all=(safe(()=>getProjects(),[])||[]).filter(p=>p&&p.id);
-  const mine=role()==='manager'?all.filter(p=>p.managerId===(CU()&&CU().uid)):all;
+  const mine=role()==='manager'?all.filter(p=>p.managerId===(CU()&&CU().uid)||p.managerId==='*'):all;
   return mine.filter(p=>p.projStatus!=='cancelled').concat(mine.filter(p=>p.projStatus==='cancelled')); };
 const staff=id=>id?safe(()=>getStaffById(id),null):null;
 const nickOf=id=>{ const s=staff(id); return s?(s.nickname||s.name||id):(id?'('+id+')':''); };
 const managers=()=>safe(()=>getAllManagerUsers(),[])||[];
-const mgrName=uid=>{ if(!uid) return 'แอดมินดูแลเอง'; const m=managers().find(x=>x.uid===uid); if(m) return m.nickname||m.email; const uc=safe(()=>ls('mgr_users_cache'),{})||{}; const u=uc[uid]||{}; return u.nickname||(u.staffId&&nickOf(u.staffId))||u.email||'—'; };
+const mgrName=uid=>{ if(!uid) return 'แอดมินดูแลเอง'; if(uid==='*') return '🔄 ทุกเมเนเจอร์ (แบ่งกะ)'; const m=managers().find(x=>x.uid===uid); if(m) return m.nickname||m.email; const uc=safe(()=>ls('mgr_users_cache'),{})||{}; const u=uc[uid]||{}; return u.nickname||(u.staffId&&nickOf(u.staffId))||u.email||'—'; };
 const mgrStaff=uid=>{ const sid=uid?safe(()=>_mgrStaffIdOf(uid),''):''; return staff(sid); };
 const PCODE=()=>String(S&&S.code||'').trim().toUpperCase();
 const STD=()=>PRICE[PCODE()]||null;
@@ -449,7 +449,7 @@ async function save(quiet){
     const saved=res.saved||fresh();
     safe(()=>syncPhasesToTrkCard(S.id, saved.phases));
     if(role()==='manager') safe(()=>notifyAdmin('project-updated',{projId:S.id, projName:saved.name}));
-    else if(saved.managerId && saved.managerId!==(S.src.managerId||'')) safe(()=>addNotification({type:'project',title:'🗂️ คุณได้รับมอบหมายโปรเจกต์ใหม่',text:`${saved.name} — เข้าไปวางแผนงานได้เลย`,recipientUid:saved.managerId,projId:S.id}));
+    else if(saved.managerId && saved.managerId!=='*' && saved.managerId!==(S.src.managerId||'')) safe(()=>addNotification({type:'project',title:'🗂️ คุณได้รับมอบหมายโปรเจกต์ใหม่',text:`${saved.name} — เข้าไปวางแผนงานได้เลย`,recipientUid:saved.managerId,projId:S.id}));
     audit('project.plan', saved.name, 'บันทึกจากหน้าวางแผนงาน ('+nw.length+' คน)');
     if(S.draft) await dropDraft(S.id);
     const keep={openA, infoOpen, edText, edPost, tplSel, DC, DR};
@@ -503,7 +503,7 @@ function infoHTML(){ const adm=isAdm(), ms=mgrStaff(S.mgrId);
    ${C(2,'ประเภทงาน',`<select class="form-input form-select" onchange="NDP.set('type',this.value)">${[...new Set(['',S.type,'หนัง','ซีรีย์','อนิเมะ','อนิเมชัน','หนังแนวตั้ง','เกม','โฆษณา','บรรยาย','หนังสือเสียง','เพลง','มิกซ์'])].map(t=>`<option${t===S.type?' selected':''}>${esc(t)}</option>`).join('')}</select>`)}
    ${C(1,'นาที',`<input class="form-input" type="number" step="any" value="${S.minutes||''}" placeholder="—" onchange="NDP.set('minutes',+this.value||0)">`)}
    ${C(1,'ตอน (Ep.)',`<input class="form-input" type="number" value="${S.eps||''}" placeholder="—" onchange="NDP.set('eps',+this.value||0)">`)}
-   ${C(2,'🗂️ Manager',adm?`<select class="form-input form-select" onchange="NDP.set('mgrId',this.value)"><option value="">— แอดมินดูแลเอง —</option>${managers().map(m=>`<option value="${esc(m.uid)}"${m.uid===S.mgrId?' selected':''}>${esc(m.nickname||m.email)}</option>`).join('')}</select>`:`<div class="pl-lock">${esc(mgrName(S.mgrId))}</div>`)}
+   ${C(2,'🗂️ Manager',adm?`<select class="form-input form-select" onchange="NDP.set('mgrId',this.value)"><option value="">— แอดมินดูแลเอง —</option><option value="*"${S.mgrId==='*'?' selected':''}>🔄 ทุกเมเนเจอร์ (แบ่งกะ)</option>${managers().map(m=>`<option value="${esc(m.uid)}"${m.uid===S.mgrId?' selected':''}>${esc(m.nickname||m.email)}</option>`).join('')}</select>`:`<div class="pl-lock">${esc(mgrName(S.mgrId))}</div>`)}
 
    ${C(2,'วันเริ่มงาน',`<input class="form-input" type="date" value="${esc(S.start)}" onchange="NDP.set('start',this.value)">`)}
    ${C(4,'🏁 Deadline ลูกค้า',`<div class="pl-dt"><input class="form-input" type="date" value="${esc(S.deadline)}" onchange="NDP.set('deadline',this.value)"><input class="form-input pl-time" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" value="${esc(S.dtime)}" onchange="NDP.tm(this,v=>NDP.set('dtime',v))"></div>`)}

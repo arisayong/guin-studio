@@ -157,6 +157,27 @@ window.ndpSetEmp=async function(cb){
   }catch(e){ cb.checked=!on; toast('บันทึกไม่สำเร็จ: '+e.message,'error'); }
   cb.disabled=false;
 };
+// 👔 ตำแหน่งพนักงาน — misc/emp_titles {id:{name,color}} (แอดมินเพิ่มเองได้) · เก็บที่ staff.empTitle
+window.EMP_TITLES_DEF={gm:{name:'🤝 General Manager',color:'#E8A317'}, cc:{name:'🎬 Content Creator',color:'#E1306C'}};
+window.empTitles=function(){ const v=safe(()=>ls('emp_titles'),null); return Object.assign({}, EMP_TITLES_DEF, (v&&typeof v==='object')?v:{}); };
+window.empTitleName=function(id){ const t=empTitles()[id]; return t?t.name:''; };
+function empTitleOpts(cur){ const T=empTitles(); return `<option value="">— ไม่ระบุ —</option>`+Object.entries(T).map(([k,t])=>`<option value="${esc(k)}" ${k===cur?'selected':''}>${esc(t.name)}</option>`).join('')+`<option value="__new">＋ เพิ่มตำแหน่งใหม่…</option>`; }
+window.ndpSetEmpTitle=async function(sel){
+  if(!CU()||CU().role!=='admin'||!ST.staff){ return; }
+  let v=sel.value; const sid=ST.staff.id, nm=ST.staff.nickname||ST.staff.name||'', db=FB();
+  if(v==='__new'){ const n=prompt('ชื่อตำแหน่งใหม่ (เช่น 📸 ช่างภาพ, 🎨 กราฟิก)'); if(!n||!n.trim()){ sel.value=ST.staff.empTitle||''; return; }
+    const T=Object.assign({}, safe(()=>ls('emp_titles'),{})||{}); v='t'+Date.now().toString(36); T[v]={name:n.trim(), color:'#8E7CC3'};
+    try{ await fbSaveKeyed('emp_titles', T); }catch(e){} sel.innerHTML=empTitleOpts(v); }
+  const was=ST.staff.empTitle||'';
+  try{ safe(()=>_updateStaffRecords(sid, s=>{ s.empTitle=v||''; })); ST.staff.empTitle=v||'';
+    // 🤝 GM: สิทธิ์เมเนเจอร์ + การ์ดลูกค้า = admin_config/gms/<uid> (ทุกบัญชีของคนนี้)
+    if(db && (v==='gm'||was==='gm')){ const upd={}; _empUids().forEach(u=>upd[u]=v==='gm'?true:null); if(Object.keys(upd).length) await db.ref('admin_config/gms').update(upd); }
+    if(v==='gm' && ST.acct && ST.acct.role!=='manager' && confirm('General Manager ต้องมีบทบาท Manager ในระบบ\nตั้ง "'+nm+'" เป็น Manager เลยไหม?')){
+      try{ await applyStaffRole(sid,'manager'); ST.acct.role='manager'; const sr=$('ndp-sysrole'); if(sr) sr.value='manager'; }catch(e){ toast('ตั้ง Manager ไม่สำเร็จ: '+e.message,'error'); } }
+    try{ logAudit('staff.edit', nm, 'ตำแหน่งพนักงาน: '+(empTitleName(v)||'ไม่ระบุ')); }catch(e){}
+    toast('👔 ตั้งตำแหน่ง "'+(empTitleName(v)||'ไม่ระบุ')+'" แล้ว'+(v==='gm'?' — เขารีเฟรชเว็บ 1 ครั้งเพื่อเห็นเมนูการ์ดลูกค้า':''),'success');
+  }catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message,'error'); sel.value=was; }
+};
 window.ndpSetAcct=async function(cb){
   const db=FB(); if(!db||!ST.acct||!CU()||CU().role!=='admin'){ cb.checked=!cb.checked; return; }
   cb.disabled=true;
@@ -246,6 +267,8 @@ function rolesHTML(){
       <div id="ndp-emp-sub" style="display:${ST.staff&&ST.staff.employee?'':'none'};margin-top:6px;padding:10px 12px;border-left:3px solid #FFB020;background:rgba(255,176,32,.06);border-radius:8px"><div class="muted" style="font-size:12px;margin-bottom:2px">หน้าที่ของพนักงานคนนี้</div>
       ${acc?`<div class="ndp-f" style="margin-top:8px;max-width:320px"><label>บทบาทในระบบ</label><select id="ndp-sysrole"><option value="staff" ${!isMgr?'selected':''}>🎙️ Staff (ทีมงาน)</option><option value="manager" ${isMgr?'selected':''}>🗂️ Manager</option></select></div>
         <label class="ndp-rchip" id="ndp-acct-wrap" style="--c:#00B4FF;margin-top:10px;display:inline-flex"><input type="checkbox" id="ndp-acct" disabled onchange="ndpSetAcct(this)"> 🧾 นักบัญชี <small style="opacity:.75;font-weight:400">— เห็นเมนู "งานบัญชี" · ดูข้อมูลการเงินได้ (โอน/แก้ไม่ได้) · มีผลทันที</small></label>`:'<div class="muted" style="margin-top:10px;font-size:12px">🧾 ตั้งเป็นนักบัญชีได้หลังผูกบัญชีผู้ใช้กับทีมงานคนนี้</div>'}
+        <div class="ndp-f" style="margin-top:10px;max-width:360px"><label>ตำแหน่งพนักงาน</label><select id="ndp-emptitle" onchange="ndpSetEmpTitle(this)">${empTitleOpts((ST.staff&&ST.staff.empTitle)||'')}</select></div>
+        <div class="muted" style="font-size:11.5px;margin-top:4px">🤝 General Manager = หาลูกค้า · เห็นโปรเจกต์ + ออกใบเสนอราคา + สมุดลูกค้า (ต้องมีบทบาท Manager)</div>
       </div>
       ${reqNoteHTML()}</div></div>${linkCardHTML()}${dcCardHTML()}`;
   }

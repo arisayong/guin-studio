@@ -379,7 +379,11 @@ async function detect(){
   if(cu.role!=='admin' && cu.uid && db && (cu._acctChecked!==cu.uid || Date.now()-(cu._acctAt||0)>60000)){ cu._acctChecked=cu.uid; cu._acctAt=Date.now();
     const was=!!cu.acct;
     try{ const v=(await db.ref('admin_config/accountants/'+cu.uid).get()).val(); cu.acct=v===true; }catch(e){ console.warn('🧾 เช็กสิทธิ์นักบัญชีไม่ได้:', e&&e.message); }
-    if(cu.acct && !was) safe(()=>toast('🧾 บัญชีนี้มีสิทธิ์นักบัญชี — เมนู "งานบัญชี" อยู่ใต้ "เอกสารของฉัน"','success'),null); }
+    if(cu.acct && !was) safe(()=>toast('🧾 บัญชีนี้มีสิทธิ์นักบัญชี — เมนู "งานบัญชี" อยู่ใต้ "เอกสารของฉัน"','success'),null);
+    // 🤝 General Manager: ใบเสนอราคา + สมุดลูกค้า
+    if(cu.role==='manager'){ try{ cu.gm=(await db.ref('admin_config/gms/'+cu.uid).get()).val()===true; }catch(e){ cu.gm=false; }
+      } }
+  document.querySelectorAll('.nd-gm-nav').forEach(w=>{ w.style.display=(cu.role==='manager'&&cu.gm)?'':'none'; });
   // เมนู "งานบัญชี" ของทีมงาน/เมเนเจอร์ที่เป็นนักบัญชี (แอดมินมีในกลุ่มบัญชีอยู่แล้ว)
   document.querySelectorAll('.nd-acct-nav').forEach(w=>{ w.style.display=(cu.role!=='admin'&&cu.acct)?'':'none'; });
   return true; }

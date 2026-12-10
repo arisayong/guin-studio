@@ -55,16 +55,16 @@ ST.cur=new Date(); ST.cur.setHours(0,0,0,0);
 const WS=()=>ST.ws||0, wsOf=d=>addD(d,-((d.getDay()-WS()+7)%7)), WDs=()=>[0,1,2,3,4,5,6].map(i=>WD[(i+WS())%7]);
 const fmtT=t=>{ if(!t) return ''; if(!ST.h12) return t; const [h,m]=String(t).split(':').map(Number); return ((h+11)%12+1)+':'+pad(m||0)+' '+(h<12?'AM':'PM'); };
 const saveST=()=>{ try{ localStorage.setItem(LSK, JSON.stringify({view:ST.view, open:ST.open, L:ST.L, fold:ST.fold||{}, ws:ST.ws||0, h12:!!ST.h12})); }catch(e){} };
-const D={team:{}, mine:{}, todo:{}, tags:null, live:false, proj:null, projAt:0};
+const D={team:{}, mine:{}, todo:{}, tags:null, shifts:{}, live:false, proj:null, projAt:0};
 let PROJ=[];
 
 /* ── Firebase ── */
 const myUid=()=>safe(()=>CU().uid,'');
-const path=k=>k==='pcol'?'teamcal/pcolor':k==='team'?'teamcal/events':k==='ttags'?'teamcal/tags':k==='tstk'?'teamcal/stickers':'privcal/'+myUid()+'/'+({mine:'events',todo:'todos',stk:'stickers',eprefs:'emoji'}[k]||'tags');
+const path=k=>k==='shifts'?'teamcal/shifts':k==='pcol'?'teamcal/pcolor':k==='team'?'teamcal/events':k==='ttags'?'teamcal/tags':k==='tstk'?'teamcal/stickers':'privcal/'+myUid()+'/'+({mine:'events',todo:'todos',stk:'stickers',eprefs:'emoji'}[k]||'tags');
 const WHOLE=/^(tags|ttags|eprefs|pcol)$/;
 function attach(){ if(D.live) return; D.live=true; const db=DB();
-  if(!db){ ['team','mine','todo','tags','ttags','stk','tstk','eprefs','pcol'].forEach(k=>{ D[k]=safe(()=>JSON.parse(localStorage.getItem('guin3_cal_'+k)),null)||(/tags/.test(k)?null:{}); }); return; }
-  ['team','mine','todo','tags','ttags','stk','tstk','eprefs','pcol'].forEach(k=>{ try{ db.ref(path(k)).on('value', sn=>{ D[k]=sn.val()||(/tags/.test(k)?null:{}); D['err_'+k]=''; if(visible()) render(); }, e=>{ D['err_'+k]=String(e&&e.message||e); if(visible()) render(); }); }catch(e){} }); }
+  if(!db){ ['team','mine','todo','tags','ttags','stk','tstk','eprefs','pcol','shifts'].forEach(k=>{ D[k]=safe(()=>JSON.parse(localStorage.getItem('guin3_cal_'+k)),null)||(/tags/.test(k)?null:{}); }); return; }
+  ['team','mine','todo','tags','ttags','stk','tstk','eprefs','pcol','shifts'].forEach(k=>{ try{ db.ref(path(k)).on('value', sn=>{ D[k]=sn.val()||(/tags/.test(k)?null:{}); D['err_'+k]=''; if(visible()) render(); }, e=>{ D['err_'+k]=String(e&&e.message||e); if(visible()) render(); }); }catch(e){} }); }
 async function put(k, obj, id){ const db=DB(); if(WHOLE.test(k)) D[k]=obj; else D[k][id]=obj;
   if(!db){ try{ localStorage.setItem('guin3_cal_'+k, JSON.stringify(D[k])); }catch(e){} return; }
   try{ await db.ref(path(k)+(WHOLE.test(k)?'':'/'+id)).set(obj); }catch(e){ safe(()=>toast('บันทึกไม่สำเร็จ: '+e.message+(k==='team'?' (ต้องวาง Firebase Rules v6)':''),'error')); throw e; } }
@@ -75,9 +75,19 @@ async function projects(force){ if(role()==='admin'||role()==='manager'||!DB()) 
   try{ const sn=await DB().ref('projects').get(); D.proj=Object.values(sn.val()||{}).filter(Boolean); D.projAt=Date.now(); }catch(e){ D.proj=safe(()=>getProjects(),[])||[]; }
   return D.proj; }
 const tags=()=>D.tags||DEF_TAGS;
+// 🕒 กะเมเนเจอร์ (ซ้ำทุกสัปดาห์) — teamcal/shifts/<uid> = {name,color,days:{0..6:{f,t}},ex:{'YYYY-MM-DD':{off}|{f,t}}}
+//    เมเนเจอร์ลงกะของตัวเอง · แอดมินแก้ได้ทุกคน · เปิด/ปิดเลเยอร์ได้ (ST.L.shifts) · ซ่อนรายคนได้ (ST.L.shf)
+const SHC=['#E8A317','#E1306C','#00B4FF','#33B679','#8E24AA','#F4511E'];
+const canShift=u=>isAdm()||(role()==='manager'&&u===myUid());
+const shList=()=>Object.entries(D.shifts||{}).filter(([u,s])=>s&&s.days).map(([u,s],i)=>({uid:u, name:s.name||'เมเนเจอร์', color:s.color||SHC[i%SHC.length], s}));
+function shiftsOn(k){ if(ST.L.shifts===false) return []; const wd=pd(k).getDay(), off=ST.L.shf||{};
+  return shList().filter(x=>off[x.uid]!==false).map(x=>{ const ex=(x.s.ex||{})[k]; if(ex&&ex.off) return null; const d=ex&&ex.f?ex:(x.s.days||{})[wd]; return d&&d.f?{...x, f:d.f, t:d.t||'', chg:!!(ex&&ex.f)}:null; }).filter(Boolean)
+    .sort((a,b)=>String(a.f).localeCompare(String(b.f))); }
+const shiftHTML=k=>{ const L=shiftsOn(k); return L.length?`<div class="c-shf">${L.map(x=>`<span style="--c:${x.color}" title="🕒 กะ ${E(x.name)} ${E(x.f)}–${E(x.t)}${x.chg?' (เปลี่ยนเฉพาะวันนี้)':''}" onclick="event.stopPropagation();NDCAL.shiftDlg('${E(x.uid)}')">${E(x.name)} ${E(x.f.replace(/:00$/,''))}–${E(String(x.t).replace(/:00$/,''))}</span>`).join('')}</div>`:''; };
 // 🏷️ แท็กทีม: ทุกคนในทีมเพิ่ม/แก้/เลือกสีได้ · มีแท็กย่อยได้ 1 ชั้น (เช่น งาน › พากย์ · งาน › มิกซ์)
 const DEF_TT={meet:{name:'ประชุม / มีตติ้ง',color:'#0487E2'},work:{name:'งาน',color:'#0463CA'},off:{name:'วันหยุด / ลา',color:'#65C2F5'},tax:{name:'ส่งภาษี / บัญชี',color:'#09B1EC'},other:{name:'อื่น ๆ',color:'#7BAAF7'}};
 const TGS=sc=>sc==='team'?(D.ttags||DEF_TT):tags(), TK=sc=>sc==='team'?'ttags':'tags', LK=sc=>sc==='team'?'tt':'tags';
+const canTT=sc=>sc!=='team'||isAdm(), noTT=()=>say('🔒 ปฏิทินทีม แอดมินเป็นคนเพิ่ม/แก้ — เลือกเปิด-ปิดดูได้ตามสะดวก');
 const ordOf=(T,ids)=>ids.map((id,i)=>[id,T[id].order!=null?+T[id].order:i]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
 const MAXD=3;   // ซ้อนได้ลึกสุด: แท็กหลัก › ย่อย 1 › ย่อย 2 › ย่อย 3
 const tPar=(T,id)=>{ const p=T[id]&&T[id].parent; return p&&p!==id&&T[p]?p:''; };
@@ -101,8 +111,8 @@ function toProj(p){ if(!p||!p.id||p.projStatus==='cancelled') return null;
   const ks=Object.values(phases), pStart=dOnly(p.startDate||p.date)||(ks.map(x=>x.start).sort()[0]||''), pEnd=dOnly(p.deadline)||(ks.map(x=>x.end).sort().pop()||pStart);
   if(!pStart&&!pEnd) return null;
   const it={id:'p:'+p.id, pid:p.id, kind:'proj', scope:'team', title:safe(()=>projDisp(p),p.name||''), pStart:pStart||pEnd, pEnd:pEnd<pStart?pStart:pEnd, endTime:dlTime(p), phases,
-    owner:staffNick(p.managerId), done:p.projStatus==='done'||p.projStatus==='paid', st:p.projStatus||'', edBy:p._lastSavedBy||'', at:Date.parse(p.updatedAt||'')||0,
-    mine:!!me&&(p.managerId===me||ws.some(w=>w&&w.id===me))};
+    owner:p.managerId==='*'?'🔄 ทุกเมเนเจอร์ (แบ่งกะ)':staffNick(p.managerId), done:p.projStatus==='done'||p.projStatus==='paid', st:p.projStatus||'', edBy:p._lastSavedBy||'', at:Date.parse(p.updatedAt||'')||0,
+    mine:!!me&&(p.managerId===me||(p.managerId==='*'&&role()==='manager')||ws.some(w=>w&&w.id===me))};
   const all=[it.pStart, ...ks.map(x=>x.start)].sort(), ends=[it.pEnd, ...ks.map(x=>x.end)].sort(); it.start=all[0]; it.end=ends[ends.length-1]; return it; }
 const phList=p=>PH.filter(x=>p.phases[x.k]).map(x=>({...x, ...p.phases[x.k]}));
 function phLines(p){ const L=[]; phList(p).sort((a,b)=>a.start.localeCompare(b.start)||a.end.localeCompare(b.end)).forEach(x=>{ const i=L.findIndex(l=>x.start>=l[l.length-1].end); if(i<0) L.push([x]); else L[i].push(x); }); return L; }
@@ -163,6 +173,9 @@ input:checked+.c-ck{background:var(--c)} input:checked+.c-ck::after{content:'✓
 .c-cell{grid-row:1/-1;border-right:1px solid var(--cl-line);padding:4px 0 2px;min-width:0;position:relative} .c-cell:nth-child(7){border-right:none} .c-cell.out .c-dn{opacity:.4} .c-cell.drop{background:rgba(4,135,226,.13)}
 .c-dn{text-align:center;font-size:12px;height:24px;white-space:nowrap} .c-dn b{display:inline-flex;min-width:24px;padding:0 4px;height:24px;align-items:center;justify-content:center;border-radius:12px;font-weight:500}
 .c-cell.today .c-dn b{background:#0487E2;color:#fff}
+.c-shf{position:absolute;left:3px;right:3px;bottom:2px;display:flex;flex-wrap:wrap;gap:2px;z-index:3;pointer-events:none} .c-shf span{pointer-events:auto;cursor:pointer;font-size:10px;line-height:15px;padding:0 5px;border-radius:7px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--text);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.c-shb{position:absolute;z-index:0;border-radius:4px;background:color-mix(in srgb,var(--c) 14%,transparent);border-left:3px solid var(--c);pointer-events:none;font-size:9.5px;color:var(--text2);padding:1px 3px;overflow:hidden;white-space:nowrap}
+.c-shrow{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px} .c-shrow input[type=time]{width:105px}
 .c-plus{position:absolute;top:3px;right:5px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(4,135,226,.16);color:#0487E2;padding:0;cursor:pointer;opacity:0;transition:.12s}
 .c-plus::before,.c-plus::after{content:'';position:absolute;left:50%;top:50%;width:10px;height:2px;border-radius:1px;background:currentColor;transform:translate(-50%,-50%)} .c-plus::after{transform:translate(-50%,-50%) rotate(90deg)} .c-cell:hover .c-plus{opacity:1}
 .c-ev{z-index:2;margin:1px 4px;font-size:12px;line-height:18px;height:20px;padding:0 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;position:relative;min-width:0;align-self:center;touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -236,13 +249,16 @@ function side(){ const L=ST.L;
    <div class="c-grp ${ST.open.team?'':'closed'}">${head('team',L.teamOn,'#0487E2','🏢 ปฏิทินทีม','(ทั้งทีมเห็น)',"NDCAL.lay('teamOn',this.checked)")}<div class="c-gb"><div class="c-sub ${L.teamOn?'':'off'}">
      ${row(L.mine,'#0463CA','งานของฉัน',"NDCAL.lay('mine',this.checked)")}<div class="c-note">โปรเจกต์ที่ฉันดูแลหรือมีชื่ออยู่</div>
      ${row(L.all,'#0487E2','งานทั้งทีม',"NDCAL.lay('all',this.checked)")}<div class="c-note">ทุกโปรเจกต์ในบริษัท</div>
-     ${row(L.events,'#65C2F5','อีเวนต์ / งานทีม',"NDCAL.lay('events',this.checked)")}<div class="c-note">แยกตามแท็ก — เพิ่มแท็ก/แท็กย่อย เลือกสีเองได้</div>
+     ${row(L.events,'#65C2F5','อีเวนต์ / งานทีม',"NDCAL.lay('events',this.checked)")}<div class="c-note">${isAdm()?'แยกตามปฏิทิน — แอดมินเพิ่ม/แก้ได้ ทุกคนเห็นเหมือนกัน':'แยกตามปฏิทิน — ติ๊กเลือกดูได้ (แอดมินเป็นคนเพิ่ม)'}</div>
      <div class="${L.events?'':'c-sub off'}" style="padding-left:14px">${tagRows('team')}</div>
+     ${row(L.shifts!==false,'#E8A317','🕒 กะเมเนเจอร์',"NDCAL.lay('shifts',this.checked)")}<div class="c-note">ใครเฝ้างานช่วงไหน (ซ้ำทุกสัปดาห์)</div>
+     <div class="${L.shifts!==false?'':'c-sub off'}" style="padding-left:14px">${shList().map(x=>`<label class="c-row" style="font-size:12.5px"><input type="checkbox" ${(L.shf||{})[x.uid]!==false?'checked':''} onchange="NDCAL.shfOn('${E(x.uid)}',this.checked)"><span class="c-ck" style="--c:${x.color}"></span><span style="flex:1">${E(x.name)}</span>${canShift(x.uid)?`<span class="c-act" style="opacity:1;pointer-events:auto"><button title="แก้กะ" onclick="event.preventDefault();NDCAL.shiftDlg('${E(x.uid)}')">✏️</button></span>`:''}</label>`).join('')}
+      ${role()==='manager'&&!(D.shifts||{})[myUid()]?`<div class="c-addtag" onclick="NDCAL.shiftDlg('${E(myUid())}')">＋ ลงกะของฉัน</div>`:''}${isAdm()?`<div class="c-addtag" onclick="NDCAL.shiftPick()">＋ ลงกะให้เมเนเจอร์</div>`:''}</div>
      <div style="display:flex;gap:7px;flex-wrap:wrap;padding:4px 6px">${PH.map(c=>`<span style="font-size:11px;display:inline-flex;gap:5px;align-items:center;color:var(--text2)"><i style="width:9px;height:9px;border-radius:2px;background:${c.color}"></i>${c.name}</span>`).join('')}</div>
    </div></div></div>`; }
 function tagRows(sc){ const L=ST.L[LK(sc)]||{}, F=ST.fold||{};
-  const ck=x=>`<label class="c-row c-tagr" style="padding-left:${6+x.d*16}px;${x.d?'font-size:12.5px':''}" draggable="${x.t.locked?'false':'true'}" ondragstart="NDCAL.tdStart(event,'${sc}','${x.id}')" ondragover="NDCAL.tdOver(event,'${sc}')" ondragleave="this.classList.remove('dt','db')" ondrop="NDCAL.tdDrop(event,'${sc}','${x.id}')" ondragend="NDCAL.tdEnd()"><span class="c-tf" onclick="event.preventDefault();NDCAL.tfold('${sc}','${x.id}')" title="${x.nk?'ย่อ/ขยายแท็กย่อย':''}">${x.nk?(F[sc+':'+x.id]?'▸':'▾'):''}</span><input type="checkbox" ${L[x.id]!==false?'checked':''} onchange="NDCAL.lay('${sc}:${x.id}',this.checked)"><span class="c-ck" style="--c:${E(x.t.color)}"></span><span class="c-tn">${E(x.t.name)}${x.nk&&F[sc+':'+x.id]?` <small style="color:var(--text2)">(${tDesc(TGS(sc),x.id).length})</small>`:''}</span>${x.t.locked?'<span class="c-lk" title="ล็อคอยู่">🔒</span>':''}<span class="c-act"><button title="จัดการแท็ก" onclick="event.preventDefault();NDCAL.tagMenu(event,'${sc}','${x.id}')">⋯</button></span></label>`;
-  return tagFlat(sc,true).map(ck).join('')+`<div class="c-addtag" onclick="NDCAL.tagAdd('${sc}')">＋ เพิ่มแท็ก${sc==='team'?'ทีม':''}</div>`; }
+  const ck=x=>`<label class="c-row c-tagr" style="padding-left:${6+x.d*16}px;${x.d?'font-size:12.5px':''}" draggable="${x.t.locked||!canTT(sc)?'false':'true'}" ondragstart="NDCAL.tdStart(event,'${sc}','${x.id}')" ondragover="NDCAL.tdOver(event,'${sc}')" ondragleave="this.classList.remove('dt','db')" ondrop="NDCAL.tdDrop(event,'${sc}','${x.id}')" ondragend="NDCAL.tdEnd()"><span class="c-tf" onclick="event.preventDefault();NDCAL.tfold('${sc}','${x.id}')" title="${x.nk?'ย่อ/ขยายแท็กย่อย':''}">${x.nk?(F[sc+':'+x.id]?'▸':'▾'):''}</span><input type="checkbox" ${L[x.id]!==false?'checked':''} onchange="NDCAL.lay('${sc}:${x.id}',this.checked)"><span class="c-ck" style="--c:${E(x.t.color)}"></span><span class="c-tn">${E(x.t.name)}${x.nk&&F[sc+':'+x.id]?` <small style="color:var(--text2)">(${tDesc(TGS(sc),x.id).length})</small>`:''}</span>${x.t.locked?'<span class="c-lk" title="ล็อคอยู่">🔒</span>':''}${canTT(sc)?`<span class="c-act"><button title="จัดการแท็ก" onclick="event.preventDefault();NDCAL.tagMenu(event,'${sc}','${x.id}')">⋯</button></span>`:''}</label>`;
+  return tagFlat(sc,true).map(ck).join('')+(canTT(sc)?`<div class="c-addtag" onclick="NDCAL.tagAdd('${sc}')">＋ เพิ่มปฏิทิน${sc==='team'?'ทีม (ทุกคนเห็น)':''}</div>`:''); }
 // 😀 สติกเกอร์ / อิโมจิ (แบบแอป Tica): ติดลงวันได้ไว ๆ แทนนัดหมาย · ของฉัน = privcal/<uid>/stickers · ทีม = teamcal/stickers
 const imgSrc=u=>{ const m=String(u||'').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]+)/); return m?'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w200':String(u||''); };
 const icoHTML=(v,cls)=>String(v||'').startsWith('img:')?`<img src="${E(imgSrc(v.slice(4)))}" alt="" ${cls||''} referrerpolicy="no-referrer">`:E(v);
@@ -291,7 +307,7 @@ function weekRow(ws, all, mIdx, opt){ opt=opt||{}; const k0=ymd(ws), k6=ymd(addD
   L2.forEach(x=>{ let l=0; while(!free(l,x)) l++; x.l=l; for(let r=l;r<l+x.h;r++) (occ[r]=occ[r]||[]).push(x); });
   const nL=Math.min(CAP,occ.length), hid=[0,0,0,0,0,0,0]; L2.forEach(x=>{ if(x.l+x.h>CAP) for(let d=x.s;d<=x.e;d++) hid[d]++; });
   let h=''; if(!opt.noCells) for(let i=0;i<7;i++){ const d=addD(ws,i), k=ymd(d);
-    h+=`<div class="c-cell ${mIdx!=null&&d.getMonth()!==mIdx?'out':''} ${k===TODAY()?'today':''}" style="grid-column:${i+1}" data-d="${k}" oncontextmenu="NDCAL.ctxDay(event,'${k}')" ondblclick="NDCAL.add('${k}')" ondragover="NDCAL.stkOver(event)" ondrop="NDCAL.stkDrop(event,'${k}')">${stkHTML(k)}<div class="c-dn"><b>${d.getDate()===1?'1 '+TM[d.getMonth()]:d.getDate()}</b></div><button class="c-plus" title="เพิ่ม" onclick="NDCAL.add('${k}')"></button></div>`; }
+    h+=`<div class="c-cell ${mIdx!=null&&d.getMonth()!==mIdx?'out':''} ${k===TODAY()?'today':''}" style="grid-column:${i+1}" data-d="${k}" oncontextmenu="NDCAL.ctxDay(event,'${k}')" ondblclick="NDCAL.add('${k}')" ondragover="NDCAL.stkOver(event)" ondrop="NDCAL.stkDrop(event,'${k}')">${stkHTML(k)}${shiftHTML(k)}<div class="c-dn"><b>${d.getDate()===1?'1 '+TM[d.getMonth()]:d.getDate()}</b></div><button class="c-plus" title="เพิ่ม" onclick="NDCAL.add('${k}')"></button></div>`; }
   L2.filter(x=>x.l+x.h<=CAP).forEach(x=>{ const it=x.it, cutL=it.start<k0, cutR=it.end>k6, row=x.l+R0, col=`${x.s+1+OFF}/${x.e+2+OFF}`;
     if(it.kind==='proj'){ h+=projBlock(it,x,k0,cutL,cutR,row,col); return; }
     const multi=it.end>it.start, bar=multi||!it.time, ed=canEdit(it), c=colorOf(it);
@@ -321,7 +337,8 @@ function weekView(all){ const ws=wsOf(ST.cur), k0=ymd(ws), k6=shift(k0,6);
     const tv=all.filter(x=>x.kind!=='proj'&&x.start===k&&x.end===k&&x.time).map(it=>{ const a=Math.max(tmin(it.time),H0*60), b=Math.max(a+30,tmin(it.endTime||tstr(tmin(it.time)+60))), c=colorOf(it);
       return `<div class="c-tev" style="top:${(a-H0*60)/60*PX}px;height:${(b-a)/60*PX-2}px;background:${c};color:${tcOf(c)}" onpointerdown="NDCAL.down(event,'${E(it.id)}')" onmouseenter="NDCAL.tip(event,'${E(it.id)}')" onmouseleave="NDCAL.tipOff()" oncontextmenu="NDCAL.ctx(event,'${E(it.id)}')"><b>${E(it.title)}</b><small>${E(fmtT(it.time))} – ${E(fmtT(it.endTime))}</small>${canEdit(it)?'<span class="rzb" data-rzb="1"></span>':''}</div>`; }).join('');
     const now=k===TODAY()?`<div class="c-now" style="top:${((new Date().getHours()*60+new Date().getMinutes())-H0*60)/60*PX}px"></div>`:'';
-    cols+=`<div class="c-col" data-d="${k}">${sl}${tv}${now}</div>`; }
+    const shs=shiftsOn(k), shb=shs.map((x,j)=>{ const a=Math.max(tmin(x.f),H0*60), b=Math.min(Math.max(a+30,tmin(x.t||tstr(tmin(x.f)+60))),H1*60); return `<div class="c-shb" style="--c:${x.color};top:${(a-H0*60)/60*PX}px;height:${(b-a)/60*PX}px;left:${j*100/shs.length}%;width:${100/shs.length}%" title="กะ ${E(x.name)}">${E(x.name)}</div>`; }).join('');
+    cols+=`<div class="c-col" data-d="${k}">${shb}${sl}${tv}${now}</div>`; }
   return `<div class="c-week"><div class="c-wkh">${head}</div><div class="c-allday" style="grid-template-rows:repeat(${Math.max(1,r.rows)},23px)">${ad}${r.html}</div><div class="c-tg" id="c-tg"><div class="c-tgi"><div>${hrs}</div>${cols}</div></div></div>`; }
 
 function render(){ const b=$('nd-cal-body'); if(!b||!visible()) return; if(!canSee()){ open(); return; }
@@ -447,7 +464,7 @@ function openDlg(it, day, time){ closeFloat(); tipOff(); const isNew=!it, raw=it
 function chips(){ const el=$('c-fchips'); if(!el) return; const sc=DLG.team?'team':'me', f=DLG.team?'cat':'tag', cur=DLG[f];
   if(!TGS(sc)[cur]) DLG[f]=Object.keys(TGS(sc))[0];
   const chip=(id,t,kid)=>`<span class="c-chip ${DLG[f]===id?'on':''}" style="--c:${E(t.color)}${kid?';font-size:11.5px;padding:3px 9px':''}" onclick="NDCAL.dlgPick('${f}','${id}')" title="${E(tagFull(sc,id))}"><i></i>${kid?'›'.repeat(kid)+' ':''}${E(t.name)}</span>`;
-  el.innerHTML=tagFlat(sc).map(x=>chip(x.id,x.t,x.d)).join('')+`<span class="c-chip" style="--c:#9aa0a6" onclick="NDCAL.tagAdd('${sc}','',true)">＋ แท็กใหม่</span>`; }
+  el.innerHTML=tagFlat(sc).map(x=>chip(x.id,x.t,x.d)).join('')+(canTT(sc)?`<span class="c-chip" style="--c:#9aa0a6" onclick="NDCAL.tagAdd('${sc}','',true)">＋ แท็กใหม่</span>`:''); }
 const PAL2=['#0463CA','#0487E2','#09B1EC','#65C2F5','#B0D6F5','#FFC9BC','#FFE2A8','#CDEDC4','#C2E2F7','#DCD0F6','#F9C6DB'];
 function tagDlg(sc,id){ const T=TGS(sc), t=T[id]||{}, ds=new Set(tDesc(T,id)), h=tHeight(T,id), parents=tagFlat(sc).filter(x=>x.id!==id&&!ds.has(x.id)&&x.d+1+h<=MAXD);
   const m=document.createElement('div'); m.className='c-mask'; m.onclick=x=>{ if(x.target===m) m.remove(); };
@@ -459,6 +476,39 @@ function tagDlg(sc,id){ const T=TGS(sc), t=T[id]||{}, ds=new Set(tDesc(T,id)), h
 
 /* ── คำสั่ง ── */
 window.NDCAL={ render, open,
+  shfOn(u,v){ ST.L.shf=ST.L.shf||{}; ST.L.shf[u]=v; saveST(); render(); },
+  shiftPick(){ if(!isAdm()) return; let L=[]; try{ L=(getAllManagerUsers()||[]).map(x=>({uid:x.uid, nm:x.nickname||x.name||x.email||x.uid})); }catch(e){}
+    if(!L.length){ say('ยังไม่พบรายชื่อเมเนเจอร์ — เปิดหน้า "มอบหมายงาน" 1 ครั้งก่อน'); return; }
+    const m=document.createElement('div'); m.className='c-mask'; m.onclick=x=>{ if(x.target===m) m.remove(); };
+    m.innerHTML=`<div class="c-dlg" style="width:min(340px,100%)"><b>🕒 ลงกะให้ใคร?</b>${L.map(x=>`<div class="c-row" onclick="this.closest('.c-mask').remove();NDCAL.shiftDlg('${E(x.uid)}','${E(x.nm)}')">🗂️ ${E(x.nm)}${(D.shifts||{})[x.uid]?' <small style="color:var(--text2)">(มีกะแล้ว)</small>':''}</div>`).join('')}<div class="c-ft"><button class="c-bg" onclick="this.closest('.c-mask').remove()">ปิด</button></div></div>`;
+    document.body.appendChild(m); },
+  shiftDlg(u, nm){ closeFloat(); tipOff(); const ed=canShift(u), s=(D.shifts||{})[u]||{}, i=shList().findIndex(x=>x.uid===u);
+    const name=s.name||nm||(u===myUid()?ME():'เมเนเจอร์'), col=s.color||SHC[(i<0?shList().length:i)%SHC.length], WDN=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+    const m=document.createElement('div'); m.className='c-mask'; m.id='c-shdlg'; m.onclick=x=>{ if(x.target===m) m.remove(); };
+    const exs=Object.entries(s.ex||{}).filter(([k])=>k>=TODAY()).sort();
+    m.innerHTML=`<div class="c-dlg" style="width:min(440px,100%)"><b style="font-size:16px">🕒 กะของ ${E(name)}</b><div class="c-note" style="margin:4px 0 6px">ซ้ำทุกสัปดาห์ · ติ๊กวันที่เข้า แล้วใส่เวลา${ed?'':' (ดูอย่างเดียว)'}</div>
+      ${[1,2,3,4,5,6,0].map(d=>{ const x=(s.days||{})[d]; return `<div class="c-shrow"><label style="width:96px;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="c-shd${d}" ${x?'checked':''} ${ed?'':'disabled'}> ${WDN[d]}</label><input type="time" class="c-fi" id="c-shf${d}" value="${E(x&&x.f||'09:00')}" ${ed?'':'disabled'}><span>–</span><input type="time" class="c-fi" id="c-sht${d}" value="${E(x&&x.t||'18:00')}" ${ed?'':'disabled'}></div>`; }).join('')}
+      <div class="c-fr"><span class="ic">🎨</span><div class="c-sw">${SHC.concat(PALETTE.slice(0,6)).map(c=>`<b class="${c===col?'on':''}" style="background:${c}" onclick="${ed?`this.parentNode.querySelectorAll('b').forEach(y=>y.classList.remove('on'));this.classList.add('on');document.getElementById('c-shc').value='${c}'`:''}"></b>`).join('')}<input type="color" id="c-shc" value="${E(col)}" ${ed?'':'disabled'} style="width:30px;height:24px;border:none;background:none;padding:0;cursor:pointer"></div></div>
+      ${exs.length?`<div class="c-note" style="margin-top:10px">วันที่ต่างจากปกติ: ${exs.map(([k,x])=>`<span style="display:inline-block;margin:2px 4px 0 0;padding:1px 7px;border-radius:8px;background:var(--bg2)">${thD(k)} ${x.off?'ไม่เข้า':E(x.f+'–'+x.t)}${ed?` <a style="cursor:pointer;color:#f28b82" onclick="NDCAL.shiftEx('${E(u)}','${k}',null)">✕</a>`:''}</span>`).join('')}</div>`:''}
+      <div class="c-ft">${ed&&s.days?`<button class="c-bg" style="color:#f28b82;margin-right:auto" onclick="NDCAL.shiftDel('${E(u)}')">ลบกะ</button>`:''}<button class="c-bg" onclick="this.closest('.c-mask').remove()">${ed?'ยกเลิก':'ปิด'}</button>${ed?`<button class="c-bp" onclick="NDCAL.shiftSave('${E(u)}','${E(name)}')">บันทึก</button>`:''}</div></div>`;
+    document.body.appendChild(m); },
+  async shiftSave(u, name){ if(!canShift(u)) return; const s=Object.assign({}, (D.shifts||{})[u]||{}), days={};
+    for(const d of [0,1,2,3,4,5,6]){ if(!$('c-shd'+d)?.checked) continue; const f=$('c-shf'+d).value, t=$('c-sht'+d).value; if(!f||!t||t<=f){ say('⚠️ เวลาเลิกต้องหลังเวลาเริ่ม'); return; } days[d]={f,t}; }
+    if(!Object.keys(days).length){ say('ติ๊กอย่างน้อย 1 วัน (หรือกด "ลบกะ")'); return; }
+    Object.assign(s,{name:s.name||name, color:$('c-shc').value||SHC[0], days, by:ME(), at:new Date().toISOString()});
+    try{ await put('shifts', s, u); $('c-shdlg')?.remove(); say('🕒 บันทึกกะแล้ว — ทุกคนเห็นในปฏิทิน'); render(); }catch(e){} },
+  async shiftDel(u){ if(!canShift(u)||!confirm('ลบกะทั้งหมดของคนนี้?')) return; await del('shifts', u); $('c-shdlg')?.remove(); render(); },
+  async shiftEx(u, k, v){ if(!canShift(u)) return; const s=JSON.parse(JSON.stringify((D.shifts||{})[u]||{})); if(!s.days){ say('ลงกะประจำก่อน แล้วค่อยลา/เปลี่ยนเฉพาะวัน'); return; }
+    s.ex=s.ex||{}; if(v) s.ex[k]=v; else delete s.ex[k];
+    Object.keys(s.ex).forEach(x=>{ if(x<shift(TODAY(),-60)) delete s.ex[x]; });   // ล้างของเก่าเกิน 60 วัน
+    try{ await put('shifts', s, u); $('c-shdlg')?.remove(); render(); say('🕒 อัปเดตกะ '+thD(k)+' แล้ว'); }catch(e){} },
+  shiftDay(k){ const me=myUid(); if(isAdm()&&!(D.shifts||{})[me]){ NDCAL.shiftPick(); return; } const s=(D.shifts||{})[me]; if(!s||!s.days){ NDCAL.shiftDlg(me); return; }
+    const cur=(s.ex||{})[k], def=(s.days||{})[pd(k).getDay()];
+    const m=document.createElement('div'); m.className='c-mask'; m.onclick=x=>{ if(x.target===m) m.remove(); };
+    m.innerHTML=`<div class="c-dlg" style="width:min(360px,100%)"><b>🕒 กะของฉัน · ${thD(k)}</b><div class="c-note" style="margin:4px 0">ปกติ: ${def?E(def.f+'–'+def.t):'ไม่มีกะ'}${cur?' · ตอนนี้: '+(cur.off?'ไม่เข้า':E(cur.f+'–'+cur.t)):''}</div>
+      <div class="c-shrow"><input type="time" class="c-fi" id="c-sxf" value="${E((cur&&cur.f)||(def&&def.f)||'09:00')}"><span>–</span><input type="time" class="c-fi" id="c-sxt" value="${E((cur&&cur.t)||(def&&def.t)||'18:00')}"></div>
+      <div class="c-ft"><button class="c-bg" style="color:#f28b82;margin-right:auto" onclick="this.closest('.c-mask').remove();NDCAL.shiftEx('${E(me)}','${k}',{off:true})">ไม่เข้าวันนี้</button>${cur?`<button class="c-bg" onclick="this.closest('.c-mask').remove();NDCAL.shiftEx('${E(me)}','${k}',null)">กลับเป็นปกติ</button>`:''}<button class="c-bp" onclick="const f=document.getElementById('c-sxf').value,t=document.getElementById('c-sxt').value;if(!f||!t||t<=f)return;this.closest('.c-mask').remove();NDCAL.shiftEx('${E(me)}','${k}',{f,t})">ใช้เวลานี้</button></div></div>`;
+    document.body.appendChild(m); },
   close:closeFloat, tipOff,
   view(v){ ST.view=v; saveST(); render(); },
   nav(n){ const c=ST.cur; ST.cur=n===0?(()=>{ const d=new Date(); d.setHours(0,0,0,0); return d; })():ST.view==='week'?addD(c,7*n):new Date(c.getFullYear(),c.getMonth()+n,1); render(); },
@@ -483,7 +533,7 @@ window.NDCAL={ render, open,
       h=`<div onclick="NDCAL.edit('${I}')">✏️ แก้ไข</div><div onclick="NDCAL.close();NDCAL.dup('${I}')">⧉ ทำซ้ำ</div>${it.scope==='me'?`<div onclick="NDCAL.close();NDCAL.toTeam('${I}')">📢 ย้ายไปปฏิทินทีม</div>`:''}<hr>${tg}<hr><div class="dang" onclick="NDCAL.close();NDCAL.delEv('${I}')">🗑️ ลบ</div>`; }
     closeFloat(); tipOff(); const m=document.createElement('div'); m.className='c-ctx'; m.innerHTML=h; document.body.appendChild(m); place(m,e.clientX-8,e.clientY-8); },
   ctxDay(e,k,time){ e.preventDefault(); closeFloat(); tipOff(); const m=document.createElement('div'); m.className='c-ctx';
-    m.innerHTML=`<div onclick="NDCAL.close();NDCAL.add('${k}'${time?`,'${time}'`:''})">＋ เพิ่มนัดหมาย ${thD(k)}${time?' '+time:''}</div><div onclick="NDCAL.close();NDCAL.add('${k}'${time?`,'${time}'`:''});NDCAL.dlgTeam(true)">📢 เพิ่มลงปฏิทินทีม</div><div onclick="NDCAL.close();NDCAL.emo('${k}')">😀 ติดสติกเกอร์ / อิโมจิ</div><hr><div onclick="NDCAL.close();NDCAL.todoAdd(prompt('To-do วันที่ ${thD(k)}:')||'','${k}')">☑ เพิ่ม To-do วันนี้</div>`;
+    m.innerHTML=`<div onclick="NDCAL.close();NDCAL.add('${k}'${time?`,'${time}'`:''})">＋ เพิ่มนัดหมาย ${thD(k)}${time?' '+time:''}</div><div onclick="NDCAL.close();NDCAL.add('${k}'${time?`,'${time}'`:''});NDCAL.dlgTeam(true)">📢 เพิ่มลงปฏิทินทีม</div><div onclick="NDCAL.close();NDCAL.emo('${k}')">😀 ติดสติกเกอร์ / อิโมจิ</div>${role()==='manager'||isAdm()?`<div onclick="NDCAL.close();NDCAL.shiftDay('${k}')">🕒 กะวันนี้ (ลา / เปลี่ยนเวลา)</div>`:''}<hr><div onclick="NDCAL.close();NDCAL.todoAdd(prompt('To-do วันที่ ${thD(k)}:')||'','${k}')">☑ เพิ่ม To-do วันนี้</div>`;
     document.body.appendChild(m); place(m,e.clientX-8,e.clientY-8); },
   card(id,x,y){ openCard(id,{clientX:x,clientY:y}); },
   phSave(id,k){ const p=findAny(id), m=model(p), b4=model(p), ph=m.phases[k]; ph.time=$('c-pht').value; ph.done=$('c-phd').checked; closeFloat();
@@ -518,10 +568,10 @@ window.NDCAL={ render, open,
   async dup(id){ const it=findAny(id), k=it.scope==='team'?'team':'mine', raw=D[k][it.rid], now=new Date().toISOString(); const c={...raw, id:uid(), at:now, upd:now, by:myUid(), byName:ME(), updBy:ME()}; await put(k,c,c.id); render(); say('ทำซ้ำแล้ว'); },
   async toTeam(id){ const it=findAny(id), raw=D.mine[it.rid]; if(!raw||!confirm('ย้าย "'+raw.title+'" ไปปฏิทินทีม? ทั้งทีมจะเห็น')) return; const c={...raw, id:uid(), cat:TGS('team').other?'other':Object.keys(TGS('team'))[0], by:myUid(), byName:ME(), updBy:ME(), upd:new Date().toISOString()}; delete c.tag; await put('team',c,c.id); await del('mine',raw.id); render(); say('📢 ย้ายไปปฏิทินทีมแล้ว'); },
   // ↕️ ลากแท็กขึ้น/ลง (ทั้งแท็กหลักและแท็กย่อย) · ลากแท็กย่อยไปไว้ใต้แท็กหลักอื่นได้ · แท็กที่ล็อคลากไม่ได้
-  tdStart(e,sc,id){ TDR={sc,id}; try{ e.dataTransfer.setData('text/x-tag', id); e.dataTransfer.effectAllowed='move'; }catch(_){} e.currentTarget.classList.add('dragging'); },
+  tdStart(e,sc,id){ if(!canTT(sc)){ noTT(); return; } TDR={sc,id}; try{ e.dataTransfer.setData('text/x-tag', id); e.dataTransfer.effectAllowed='move'; }catch(_){} e.currentTarget.classList.add('dragging'); },
   tdOver(e,sc){ if(!TDR||TDR.sc!==sc) return; e.preventDefault(); const el=e.currentTarget, r=el.getBoundingClientRect(); el.classList.toggle('dt', e.clientY<r.top+r.height/2); el.classList.toggle('db', e.clientY>=r.top+r.height/2); },
   tdEnd(){ TDR=null; document.querySelectorAll('.c-tagr').forEach(x=>x.classList.remove('dt','db','dragging')); },
-  async tdDrop(e,sc,tid){ e.preventDefault(); const d=TDR; NDCAL.tdEnd(); if(!d||d.sc!==sc||d.id===tid) return; const T={...TGS(sc)}, a=T[d.id], b=T[tid]; if(!a||!b) return;
+  async tdDrop(e,sc,tid){ e.preventDefault(); if(!canTT(sc)) return; const d=TDR; NDCAL.tdEnd(); if(!d||d.sc!==sc||d.id===tid) return; const T={...TGS(sc)}, a=T[d.id], b=T[tid]; if(!a||!b) return;
     if(a.locked){ say('🔒 แท็ก "'+a.name+'" ล็อคอยู่'); return; }
     const r=e.currentTarget.getBoundingClientRect(), after=e.clientY>=r.top+r.height/2, F=ST.fold||{};
     // วางครึ่งล่างของแท็กที่มีแท็กย่อยและขยายอยู่ → เข้าไปเป็นแท็กย่อยตัวแรก · ไม่งั้นวางข้าง ๆ ในชั้นเดียวกับเป้าหมาย
@@ -532,20 +582,20 @@ window.NDCAL={ render, open,
     const sib=tKids(T,np).filter(k=>k!==d.id); let i=into?0:sib.indexOf(tid)+(after?1:0); if(i<0) i=sib.length; sib.splice(i,0,d.id); sib.forEach((k,n)=>{ T[k]={...T[k], order:n}; });
     await put(TK(sc),T); render(); },
   tfold(sc,id){ ST.fold=ST.fold||{}; ST.fold[sc+':'+id]=!ST.fold[sc+':'+id]; saveST(); render(); },
-  tagMenu(e,sc,id){ e.stopPropagation(); const T=TGS(sc), t=T[id]; if(!t) return; closeFloat(); const m=document.createElement('div'); m.className='c-ctx'; const L=t.locked;
+  tagMenu(e,sc,id){ e.stopPropagation(); if(!canTT(sc)){ noTT(); return; } const T=TGS(sc), t=T[id]; if(!t) return; closeFloat(); const m=document.createElement('div'); m.className='c-ctx'; const L=t.locked;
     m.innerHTML=L?`<div style="color:var(--text2);cursor:default">🔒 ${E(t.name)} — ล็อคอยู่</div><hr><div onclick="NDCAL.close();NDCAL.tagLock('${sc}','${id}',false)">🔓 ปลดล็อค</div>`
      :`${tDepth(T,id)>=MAXD?'':`<div onclick="NDCAL.close();NDCAL.tagAdd('${sc}','${id}')">＋ เพิ่มแท็กย่อย</div>`}<div onclick="NDCAL.close();NDCAL.tagEdit('${sc}','${id}')">✎ แก้ชื่อ / สี</div><div onclick="NDCAL.close();NDCAL.tagMove('${sc}','${id}',-1)">↑ เลื่อนขึ้น</div><div onclick="NDCAL.close();NDCAL.tagMove('${sc}','${id}',1)">↓ เลื่อนลง</div><div onclick="NDCAL.close();NDCAL.tagLock('${sc}','${id}',true)">🔒 ล็อค (กันมือพลาด)</div><hr><div class="dang" onclick="NDCAL.close();NDCAL.tagDel('${sc}','${id}')">🗑️ ลบแท็ก</div>`;
     document.body.appendChild(m); place(m,e.clientX-8,e.clientY-8); },
-  async tagLock(sc,id,v){ const T={...TGS(sc)}; T[id]={...T[id], locked:!!v}; if(!v) delete T[id].locked; await put(TK(sc),T); render(); say(v?'🔒 ล็อคแท็ก "'+T[id].name+'" แล้ว':'🔓 ปลดล็อคแล้ว'); },
-  async tagMove(sc,id,dir){ const T={...TGS(sc)}, t=T[id]; if(!t||t.locked) return; const sib=tKids(T,tPar(T,id)), i=sib.indexOf(id), j=i+dir;
+  async tagLock(sc,id,v){ if(!canTT(sc)){ noTT(); return; } const T={...TGS(sc)}; T[id]={...T[id], locked:!!v}; if(!v) delete T[id].locked; await put(TK(sc),T); render(); say(v?'🔒 ล็อคแท็ก "'+T[id].name+'" แล้ว':'🔓 ปลดล็อคแล้ว'); },
+  async tagMove(sc,id,dir){ if(!canTT(sc)){ noTT(); return; } const T={...TGS(sc)}, t=T[id]; if(!t||t.locked) return; const sib=tKids(T,tPar(T,id)), i=sib.indexOf(id), j=i+dir;
     if(j<0||j>=sib.length) return; [sib[i],sib[j]]=[sib[j],sib[i]]; sib.forEach((k,n)=>{ T[k]={...T[k], order:n}; }); await put(TK(sc),T); render(); },
-  async tagAdd(sc,parent,inDlg){ sc=sc||'me'; const T={...TGS(sc)}, P=parent&&T[parent]; if(P&&tDepth(T,parent)>=MAXD){ say('ซ้อนแท็กได้ลึกสุด '+MAXD+' ชั้น'); return; } if(P&&P.locked){ say('🔒 แท็ก "'+P.name+'" ล็อคอยู่ — ปลดล็อคก่อน'); return; } const n=prompt(P?'ชื่อแท็กย่อยใต้ "'+P.name+'" (เช่น พากย์ · มิกซ์):':'ชื่อแท็กใหม่:'); if(!n||!n.trim()) return;
+  async tagAdd(sc,parent,inDlg){ sc=sc||'me'; if(!canTT(sc)){ noTT(); return; } const T={...TGS(sc)}, P=parent&&T[parent]; if(P&&tDepth(T,parent)>=MAXD){ say('ซ้อนแท็กได้ลึกสุด '+MAXD+' ชั้น'); return; } if(P&&P.locked){ say('🔒 แท็ก "'+P.name+'" ล็อคอยู่ — ปลดล็อคก่อน'); return; } const n=prompt(P?'ชื่อแท็กย่อยใต้ "'+P.name+'" (เช่น พากย์ · มิกซ์):':'ชื่อแท็กใหม่:'); if(!n||!n.trim()) return;
     const id='t'+uid(); T[id]={name:n.trim(), color:P?P.color:PALETTE.concat(PAL2)[Object.keys(T).length%22], ...(P?{parent}:{}), by:ME()}; await put(TK(sc),T);
     if(inDlg){ DLG[sc==='team'?'cat':'tag']=id; chips(); } render(); say('🏷️ เพิ่มแท็ก "'+n.trim()+'" แล้ว — กด ✎ เพื่อเปลี่ยนสี'); },
-  tagEdit(sc,id){ const t=TGS(sc)[id]; if(t&&t.locked){ say('🔒 แท็กนี้ล็อคอยู่ — ปลดล็อคก่อน'); return; } tagDlg(sc,id); },
-  async tagSave(sc,id){ const T={...TGS(sc)}, o=T[id]||{}, pe=$('c-tgp'); T[id]={...o, name:($('c-tgn').value||'').trim()||o.name, color:($('c-tgc')||{}).value||o.color};
+  tagEdit(sc,id){ if(!canTT(sc)){ noTT(); return; } const t=TGS(sc)[id]; if(t&&t.locked){ say('🔒 แท็กนี้ล็อคอยู่ — ปลดล็อคก่อน'); return; } tagDlg(sc,id); },
+  async tagSave(sc,id){ if(!canTT(sc)){ noTT(); return; } const T={...TGS(sc)}, o=T[id]||{}, pe=$('c-tgp'); T[id]={...o, name:($('c-tgn').value||'').trim()||o.name, color:($('c-tgc')||{}).value||o.color};
     if(pe){ if(pe.value&&pe.value!==id&&!tDesc(T,id).includes(pe.value)) T[id].parent=pe.value; else delete T[id].parent; } document.querySelector('.c-mask')?.remove(); await put(TK(sc),T); render(); },
-  async tagDel(sc,id){ const T={...TGS(sc)}; if(T[id]&&T[id].locked){ say('🔒 แท็กนี้ล็อคอยู่ — ปลดล็อคก่อน'); return; } if(Object.keys(T).length<=1){ say('ต้องมีแท็กอย่างน้อย 1 อัน'); return; }
+  async tagDel(sc,id){ if(!canTT(sc)){ noTT(); return; } const T={...TGS(sc)}; if(T[id]&&T[id].locked){ say('🔒 แท็กนี้ล็อคอยู่ — ปลดล็อคก่อน'); return; } if(Object.keys(T).length<=1){ say('ต้องมีแท็กอย่างน้อย 1 อัน'); return; }
     const kids=tKids(T,id), par=tPar(T,id), ds=tDesc(T,id), to=par||Object.keys(T).find(x=>x!==id&&!ds.includes(x)&&!tPar(T,x))||Object.keys(T).find(x=>x!==id);
     const k2=sc==='team'?'team':'mine', f=sc==='team'?'cat':'tag', used=Object.values(D[k2]).filter(e=>e&&e[f]===id);
     if(!confirm('ลบแท็ก "'+T[id].name+'"?'+(kids.length?'\nแท็กย่อย '+kids.length+' อันจะขึ้นไปอยู่ชั้นบน':'')+(used.length?'\nงาน '+used.length+' รายการจะย้ายไปแท็ก "'+(T[to]||{}).name+'"':''))) return;

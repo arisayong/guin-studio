@@ -38,7 +38,7 @@ const pDone=p=>p.projStatus==='done'||p.projStatus==='paid';
 const code=p=>safe(()=>projCode(p),'')||p.clientCode||'';
 const disp=p=>safe(()=>projDisp(p),p.name||'');
 const mgrs=()=>safe(()=>getAllManagerUsers(),[])||[];
-const mgrName=uid=>{ if(!uid) return '—'; if(uid===safe(()=>CU().uid,'')) return 'ฉัน'; const m=mgrs().find(x=>x.uid===uid); return m?(m.nickname||m.name||m.email||'—'):(nick(uid)||'—'); };
+const mgrName=uid=>{ if(!uid) return '—'; if(uid==='*') return 'ทุกเมเนเจอร์ (แบ่งกะ)'; if(uid===safe(()=>CU().uid,'')) return 'ฉัน'; const m=mgrs().find(x=>x.uid===uid); return m?(m.nickname||m.name||m.email||'—'):(nick(uid)||'—'); };
 const dlTime=p=>{ const d=String(p.deadline||''); return p.deadlineTime||(d.includes('T')?d.slice(11,16):''); };
 
 /* ── สถานะของโหมดมือถือ ── */
@@ -170,8 +170,9 @@ function calItems(onlyMine){
   const L=FL(), me=safe(()=>CU().staffId,''), uid=safe(()=>CU().uid,''), out=evItems(L);
   if(!onlyMine&&!L.teamOn) return out;
   projs().forEach(p=>{ if(pDone(p)) return; const ws=p.workers||[];
-    if(!onlyMine&&!L.all&&!(p.managerId===uid||ws.some(w=>w&&w.id===me))) return;
-    const mineP=!onlyMine||p.managerId===uid||ws.some(w=>w&&w.id===me);
+    const shr=p.managerId==='*'&&safe(()=>CU().role,'')==='manager';
+    if(!onlyMine&&!L.all&&!(p.managerId===uid||shr||ws.some(w=>w&&w.id===me))) return;
+    const mineP=!onlyMine||p.managerId===uid||shr||ws.some(w=>w&&w.id===me);
     if(!mineP) return;
     PH.forEach(P=>{ const x=(p.phases||{})[P.k]; if(!x) return; const s=dOnly(x.startDate)||dOnly(x.deadline), e=dOnly(x.deadline)||s; if(!s) return;
       const pw=ws.filter(w=>w&&pre(w)===P.s);
@@ -305,7 +306,7 @@ function sheetPh(){ const f=findItem(S.sheet.key); if(!f) return '<div class="m-
     ${ro?'<div class="m-mut" style="text-align:center">ดูได้อย่างเดียว · แก้วันได้เฉพาะแอดมิน เมเนเจอร์ และพนักงานบริษัท</div>':`<button class="m-btn m-pri" style="height:52px;font-size:16px" onclick="NDM.savePh()">บันทึก</button>`}`; }
 
 /* ── โปรเจกต์ ── */
-function projList(){ const uid=safe(()=>CU().uid,''); return projs().filter(p=>isAdm()||p.managerId===uid); }
+function projList(){ const uid=safe(()=>CU().uid,''); return projs().filter(p=>isAdm()||p.managerId===uid||p.managerId==='*'); }
 function projHTML(){ const L=projList(), live=L.filter(p=>!pDone(p));
   const sum=k=>live.reduce((a,p)=>a+k(p),0);
   const shown=L.filter(p=>S.pf==='all'?!pDone(p):S.pf==='done'?pDone(p):projSt(p)===S.pf).sort((a,b)=>String(dOnly(a.deadline)||'9').localeCompare(String(dOnly(b.deadline)||'9')));
@@ -345,7 +346,7 @@ function assignHTML(){ const M=mgrs(), u=CU()||{}, a=S.asg;
   return `<div class="m-card" style="display:flex;flex-direction:column;gap:12px"><div class="m-h2">สั่งงานใหม่</div>
     <div class="m-lbl">รหัสงาน <span style="color:#ff8a8f">* ต้องกรอก</span><div style="display:flex;gap:8px"><input id="ndm-a-pre" class="m-in" style="width:76px;text-align:center;text-transform:uppercase;font-weight:600" placeholder="M" maxlength="4" value="${E(a.pre||'')}" oninput="NDM.av('pre',this.value)"><input id="ndm-a-no" class="m-in" inputmode="numeric" style="font-weight:600" placeholder="05" value="${E(a.no||'')}" oninput="NDM.av('no',this.value)"></div><span id="ndm-a-hint" style="color:#6cc0ff">${E(codeHint())}</span></div>
     <label class="m-lbl">ชื่องาน (ไม่กรอกก็ได้)<input id="ndm-a-name" class="m-in" value="${E(a.name||'')}" oninput="NDM.av('name',this.value)"></label>
-    <div class="m-lbl">ผู้รับผิดชอบ<div class="m-grid2">${list.map(m=>`<button class="m-btn" style="height:auto;padding:8px 12px;text-align:left;${a.mgr===m.uid?'border-color:#1e8cff;background:#0f2e4d':''}" onclick="NDM.av('mgr','${A(m.uid)}',1)"><b style="display:block;font-size:15px">${E(m.nickname||m.name||m.email||'—')}</b><span class="m-mut">ดูแลอยู่ ${load(m.uid)} งาน</span></button>`).join('')}</div></div>
+    <div class="m-lbl">ผู้รับผิดชอบ<div class="m-grid2"><button class="m-btn" style="height:auto;padding:8px 12px;text-align:left;${a.mgr==='*'?'border-color:#1e8cff;background:#0f2e4d':''}" onclick="NDM.av('mgr','*',1)"><b style="display:block;font-size:15px">🔄 ทุกเมเนเจอร์</b><span class="m-mut">แบ่งกะดูแล</span></button>${list.map(m=>`<button class="m-btn" style="height:auto;padding:8px 12px;text-align:left;${a.mgr===m.uid?'border-color:#1e8cff;background:#0f2e4d':''}" onclick="NDM.av('mgr','${A(m.uid)}',1)"><b style="display:block;font-size:15px">${E(m.nickname||m.name||m.email||'—')}</b><span class="m-mut">ดูแลอยู่ ${load(m.uid)} งาน</span></button>`).join('')}</div></div>
     <label class="m-lbl">ลิงก์ / URL ลูกค้า<input id="ndm-a-url" class="m-in" inputmode="url" placeholder="https://…" value="${E(a.url||'')}" oninput="NDM.av('url',this.value)"></label>
     <div style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px"><label class="m-lbl">เดดไลน์สุดท้าย<input type="date" class="m-in" value="${E(a.dl||'')}" onchange="NDM.av('dl',this.value)"></label><label class="m-lbl">เวลา<input type="time" class="m-in" value="${E(a.tm||'')}" onchange="NDM.av('tm',this.value)"></label></div>
     <label class="m-lbl">บรีฟคร่าว ๆ<textarea class="m-in" rows="3" placeholder="เช่น ลูกค้าขอเสียงเหมือนเรื่องก่อน · 80 นาที" oninput="NDM.av('note',this.value)">${E(a.note||'')}</textarea></label>
@@ -570,7 +571,7 @@ const NDM=window.NDM={
     const proj={id, name:String(a.name||'').trim()||c.code, date:today, startDate:today, deadline:a.dl||'', deadlineTime:a.tm||'', clientCode:c.pre, seq:c.seq, episodes:0,
       client:String(a.url||'').trim(), downloadLink:'', workLinks:[], note:String(a.note||'').trim(), managerId:a.mgr, workers:[], tax:{}, evidenceLogs:[], snapshot:null, createdAt:new Date().toISOString(), phases:{}};
     try{ safe(()=>showLoader(true)); await saveProjectDB(proj);
-      if(a.mgr!==safe(()=>CU().uid,'')) try{ await addNotification({type:'project', title:'📁 คุณได้รับมอบหมายโปรเจกต์ "'+(proj.name)+'"', text:(proj.note||'')+(proj.deadline?' · ส่งลูกค้า '+thD(proj.deadline):''), recipientUid:a.mgr, projId:id}); }catch(e){}
+      if(a.mgr!=='*'&&a.mgr!==safe(()=>CU().uid,'')) try{ await addNotification({type:'project', title:'📁 คุณได้รับมอบหมายโปรเจกต์ "'+(proj.name)+'"', text:(proj.note||'')+(proj.deadline?' · ส่งลูกค้า '+thD(proj.deadline):''), recipientUid:a.mgr, projId:id}); }catch(e){}
       try{ logAudit('project.create', proj.name, 'มอบหมายจากมือถือ → '+mgrName(a.mgr)); }catch(e){}
       toastM('ส่ง '+c.code+' ให้ '+mgrName(a.mgr)+' แล้ว');
       const dc=a.dc; S.asg={mgr:a.mgr}; render();
