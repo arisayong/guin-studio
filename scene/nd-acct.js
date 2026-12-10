@@ -71,7 +71,7 @@ function lastMonths(n){ const out=[], d=new Date(); d.setDate(1); for(let i=0;i<
 async function saveA(){ A.updatedAt=new Date().toISOString(); A.by=me(); HIST[MONTH]=A; try{ await fbSaveKeyed('acct_'+MONTH, A); }catch(e){ toast('บันทึกไม่สำเร็จ: '+e.message,'error'); } }
 const staffOf=id=>{ const s=safe(()=>getStaffById(id),null)||{}; const p=(D.priv||{})[id]||{}; return Object.assign({}, s, s.profile||{}, p, p.profile||{}); };
 const taxOfItem=it=>{ if(it.taxPct!=null&&it.taxPct!=='') return +it.taxPct||0; const p=D.projects.find(x=>x.id===it.projId); return p?(parseFloat((p.tax||{})[String(it.slot||'').split('-')[0]])||0):0; };
-function vStats(v){ let g=0,t=0; (v.items&&v.items.length?v.items:[{amount:v.amount}]).forEach(it=>{ const a=+it.amount||0, p=taxOfItem(it); g+=a; t+=a-Math.round(a*(1-p/100)); }); return {gross:g, tax:t, net:g-t}; }
+function vStats(v){ let g=0,t=0; (v.items&&v.items.length?v.items:[{amount:v.amount}]).forEach(it=>{ const a=+it.amount||0, p=taxOfItem(it); g+=a; t+=it.taxAmt!=null?(+it.taxAmt||0):(a-Math.round(a*(1-p/100))); }); return {gross:g, tax:t, net:g-t}; }
 
 /* ── คำนวณแต่ละขั้น ── */
 function compute(Mx){
@@ -291,7 +291,7 @@ function csvPayText(C){ const rows=[['วันที่','เลขที่ใ
   C.vs.forEach(v=>{ const s=staffOf(v.staffId), t=vStats(v); rows.push([iso(v.date), v.docNo, s.nickname||v.staffNickname||'', ((s.name||v.staffName||'')+' '+(s.lastName||v.staffLastName||'')).trim(), s.taxId||s.taxid||'', t.gross, t.tax, t.net, v.bank||s.bank||'', v.account||s.account||'', v.whtNo||'', v.emailStatus||'']); });
   return csv(rows); }
 function csvWhtText(C,k){ const L=k==='pnd1'?C.pnd1:C.pnd3; const rows=[['ลำดับ','เลขประจำตัวผู้เสียภาษี','ชื่อผู้มีเงินได้','ที่อยู่','วันที่จ่าย','ประเภทเงินได้','อัตราภาษี (%)','จำนวนเงินที่จ่าย','ภาษีที่หัก','เงื่อนไข','เลขที่ 50 ทวิ']];
-  L.slice().sort((a,b)=>String(a.payDate).localeCompare(String(b.payDate))).forEach((d,i)=>{ const pe=d.payee||{}; rows.push([i+1, pe.taxid||'', pe.name||'', pe.addr||'', iso(d.payDate), {'401':'40(1)','402':'40(2)','408':'40(8)'}[String(d.incomeType)]||String(d.incomeType||''), d.taxPct||'', +d.amount||0, +d.tax||0, '1 (หัก ณ ที่จ่าย)', d.docNo||'']); });
+  L.slice().sort((a,b)=>String(a.payDate).localeCompare(String(b.payDate))).forEach((d,i)=>{ const pe=d.payee||{}; rows.push([i+1, pe.taxid||'', pe.name||'', pe.addr||'', iso(d.payDate), {'401':'40(1)','402':'40(2)','408':'3 เตรส (ค่าจ้างทำของ/ค่าบริการ)'}[String(d.incomeType)]||String(d.incomeType||''), d.taxPct||'', +d.amount||0, +d.tax||0, '1 (หัก ณ ที่จ่าย)', d.docNo||'']); });
   return csv(rows); }
 function csvIncomeText(C){ const rows=[['ลูกค้า','งาน','รับเงิน','ลูกค้าหัก ณ ที่จ่าย','50 ทวิ จากลูกค้า']]; const cw=(HIST[C.month]||{}).clientWht||{};
   C.clients.forEach(c=>rows.push([c.client,[...c.codes].join(' '),c.amount,c.wht,c.wht?((cw[c.client]||{}).got?'ได้รับแล้ว':'ยังไม่ได้รับ'):'ไม่หัก'])); return csv(rows); }

@@ -966,7 +966,7 @@ body.sidebar-collapsed .main-content{
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<link rel="stylesheet" href="scene/nd.css?v=20261210-05"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
+<link rel="stylesheet" href="scene/nd.css?v=20261210-06"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
 </head>
 <body>
 
@@ -2465,9 +2465,9 @@ body.sidebar-collapsed .main-content{
      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:8px">
       <div class="form-group" style="margin:0"><label class="form-label">ประเภทเงินได้</label>
        <select class="form-input form-select" id="wht-income-type">
-        <option value="402">ม.40(2) ค่าจ้าง/ค่าบริการอิสระ</option>
-        <option value="401">ม.40(1) เงินเดือน ค่าจ้าง</option>
-        <option value="408">ม.40(8) อื่น ๆ</option>
+        <option value="408">แถว 5 · ค่าจ้างทำของ ค่าบริการ (ม.3 เตรส) — ค่าจ้างทำงาน</option>
+        <option value="402">แถว 2 · ค่าธรรมเนียม ค่านายหน้า ม.40(2)</option>
+        <option value="401">แถว 1 · เงินเดือน ค่าจ้าง ม.40(1)</option>
        </select>
       </div>
       <div class="form-group" style="margin:0"><label class="form-label">วันที่จ่ายเงิน</label><input class="form-input" id="wht-pay-date" type="date"></div>
@@ -17817,7 +17817,7 @@ async function _confirmPaymentRun(slipTarget){
   try{
     const pre=(w.slot||'').split('-')[0], st=s||{};
     _rec={ type:'voucher', docNo:vNo, staffId:slipTarget.workerId, staffName:st.name||'', staffLastName:st.lastName||'', staffNickname:st.nickname||'',
-      items:[{projId:p.id, projName:p.name, slot:w.slot, amount, taxPct:parseFloat((p.tax||{})[pre])||0}], amount, totalAmount:amount, multiItem:true,
+      items:[Object.assign({projId:p.id, projName:p.name, slot:w.slot, amount, taxPct:parseFloat((p.tax||{})[pre])||0}, _splitTaxFields(Object.assign({},w,{amount}),p,null)||{})], amount, totalAmount:amount, multiItem:true,
       bank:st.bank||'', account:st.account||'', email:st.email||'', date:payDate, note:'', createdAt:paidAtIso, fromQueue:true,
       emailStatus:(st.email||'').includes('@')?'pending':'noemail', ...(slipUrl?{slipUrl}:{}) };
     await _vcAutoWht(st, _rec);
@@ -23378,7 +23378,7 @@ function _thaiBahtText(num){
   out+=satang>0?readNum(satang)+'สตางค์':'ถ้วน';
   return out;
 }
-const WHT_INCOME_LABEL={ '401':'เงินเดือน ค่าจ้าง เบี้ยเลี้ยง โบนัส ฯลฯ ตามมาตรา 40 (1)', '402':'ค่าธรรมเนียม ค่านายหน้า ค่าจ้างทำของ ค่าบริการ ฯลฯ ตามมาตรา 40 (2)', '408':'อื่น ๆ ตามมาตรา 40 (8)' };
+const WHT_INCOME_LABEL={ '401':'เงินเดือน ค่าจ้าง เบี้ยเลี้ยง โบนัส ฯลฯ ตามมาตรา 40 (1)', '402':'ค่าธรรมเนียม ค่านายหน้า ฯลฯ ตามมาตรา 40 (2)', '408':'ค่าจ้างทำของ ค่าบริการ ฯลฯ ตามคำสั่งกรมสรรพากรที่ออกตามมาตรา 3 เตรส' };
 function initWhtTab(){
   // payer จำค่าไว้
   const payer=ls('wht_payer')||{}; const _co=_coNow();
@@ -23442,7 +23442,7 @@ function _whtFormGet(){ const o={}; _WHT_F.forEach(k=>{ o[k]=document.getElement
 function _whtFormSet(o){ o=o||{}; _WHT_F.forEach(k=>{ const el=document.getElementById('wht-'+k); if(!el) return; if(k==='staff-sel' && o[k] && !el.querySelector('option[value="'+CSS.escape(o[k])+'"]')) return; el.value=o[k]||''; });
   if(!o['tax-pct']){ const p=document.getElementById('wht-tax-pct'); if(p) p.value='3'; }
   if(!o['pay-date']){ const d=document.getElementById('wht-pay-date'); if(d) d.value=new Date().toISOString().split('T')[0]; }
-  if(!o['income-type']){ const t=document.getElementById('wht-income-type'); if(t) t.value='402'; }
+  if(!o['income-type']){ const t=document.getElementById('wht-income-type'); if(t) t.value='408'; }
   const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.checked=v; };
   set('wht-manual-tax',!!o.manual); set('wht-use-sig',o.useSig!==false); set('wht-use-stamp',o.useStamp!==false);
   _whtToggleManualTax(); _whtSigPrev(); }
@@ -23497,7 +23497,7 @@ async function issueWht(){
   const doc={
     id:'WHT'+Date.now(), docNo,
     payer, payee,
-    incomeType:document.getElementById('wht-income-type')?.value||'402',
+    incomeType:document.getElementById('wht-income-type')?.value||'408',
     payDate:document.getElementById('wht-pay-date')?.value||new Date().toISOString().split('T')[0],
     amount:amt, tax, taxPct:parseFloat(document.getElementById('wht-tax-pct')?.value)||0,
     createdAt:new Date().toISOString(), createdBy:currentUser?.nickname||currentUser?.email||'',
@@ -25025,7 +25025,25 @@ async function _slipUpload(vNo, s){
 }
 // 📄 ใบสำคัญจ่ายแบบใหม่ (scene/nd-docpdf.js · A4 เต็มหน้า 2 ภาษา) — โหลดไม่ได้ = ใช้แบบเดิม
 //   รายการเก็บ % หัก ณ ที่จ่ายไว้ในใบ (taxPct) → ใบเก่าพิมพ์ซ้ำ/ทีมงานเปิดดู ได้ยอดตรงเดิมเสมอ
-function _vcItemsSnap(works){ return (works||[]).map(({w,p})=>{ const pre=(w.slot||'').split('-')[0]; return {projId:p.id, projName:p.name, slot:w.slot, amount:w.amount||0, taxPct:parseFloat((p.tax||{})[pre])||0}; }); }
+// ✂️ แบ่งจ่าย + ภาษี (ธ.ค. 2569): งวดก่อน ๆ ไม่หัก · งวดสุดท้ายหักภาษีของ "ยอดรวมทุกงวด" (ลบที่เคยหักไปแล้ว)
+//    batch = Set ของ 'projId|staffId|slot' ที่จ่ายในใบเดียวกันนี้
+function _splitTaxFields(w, p, batch){
+  if(!w||!p) return null; const pre=(w.slot||'').split('-')[0], pct=parseFloat((p.tax||{})[pre])||0, base=String(w.slot||'').split('~')[0];
+  const parts=(p.workers||[]).filter(x=>x&&x.id===w.id&&String(x.slot||'').split('~')[0]===base);
+  if(parts.length<2||!pct) return null;
+  const inB=x=>x===w||x.slot===w.slot||(batch&&batch.has(p.id+'|'+x.id+'|'+x.slot));
+  const n=x=>+x.partNo||(String(x.slot).includes('~')?+String(x.slot).split('~')[1]:1);
+  if(parts.some(x=>!inB(x)&&x.status!=='paid')) return {taxPct:0, taxAmt:0, whtBase:0, splitNote:'แบ่งจ่ายงวด '+n(w)+' · ภาษีหักรวมตอนงวดสุดท้าย'};
+  const last=parts.filter(inB).sort((a,b)=>n(b)-n(a))[0];
+  if(last&&last.slot!==w.slot) return {taxPct:0, taxAmt:0, whtBase:0, splitNote:'แบ่งจ่ายงวด '+n(w)+' · ภาษีหักรวมตอนงวดสุดท้าย'};
+  const total=parts.reduce((a,x)=>a+(+x.amount||0),0); let wh=0, cert=0;
+  (getDocsStore('vouchers')||[]).forEach(v=>{ if(!v||v.cancelled||v.voided||v.staffId!==w.id) return;
+    (v.items||[]).forEach(it=>{ if(it.projId!==p.id||String(it.slot||'').split('~')[0]!==base||inB({slot:it.slot,id:w.id})) return;
+      const a=+it.amount||0, t=it.taxAmt!=null?+it.taxAmt:(a-Math.round(a*(1-(+it.taxPct||0)/100))); wh+=t; cert+=it.whtBase!=null?+it.whtBase:(t>0?a:0); }); });
+  return {taxPct:pct, taxAmt:Math.max(0,(total-Math.round(total*(1-pct/100)))-wh), whtBase:Math.max(0,total-cert), splitNote:'งวดสุดท้าย · หักภาษี '+pct+'% จากยอดรวมทุกงวด '+fmtB(total)};
+}
+function _vcItemsSnap(works){ const B=new Set((works||[]).map(({w,p})=>p.id+'|'+w.id+'|'+w.slot));
+  return (works||[]).map(({w,p})=>{ const pre=(w.slot||'').split('-')[0]; const o={projId:p.id, projName:p.name, slot:w.slot, amount:w.amount||0, taxPct:parseFloat((p.tax||{})[pre])||0}; const sp=_splitTaxFields(w,p,B); return sp?Object.assign(o,sp):o; }); }
 function _vcConfirmedAt(staffId, items){ let t=''; (items||[]).forEach(it=>{ try{ const p=getProjects().find(x=>x.id===it.projId); const w=p&&(p.workers||[]).find(x=>x&&x.id===staffId&&x.slot===it.slot); const c=w&&w.confirmRespondedAt; if(c&&String(c)>t) t=String(c); }catch(e){} }); return t; }
 async function _vcVoucherBlob(o){ if(window.GDOC){ try{ return await GDOC.voucherBlob(o); }catch(e){ console.warn('GDOC voucher → แบบเดิม',e); } } return _vcHtmlToPdfBlob(buildMultiVoucherHTML(o)); }
 function _voucherStaffOf(v){ return v.staffId ? (getStaffById(v.staffId) || {name:v.staffName,lastName:v.staffLastName,nickname:v.staffNickname,bank:v.bank,account:v.account,email:v.email}) : {name:v.staffName,lastName:v.staffLastName,nickname:v.staffNickname,bank:v.bank,account:v.account,email:v.email}; }
@@ -25075,12 +25093,13 @@ async function _whtFresh(){
 async function _vcAutoWht(s, rec){
   try{
     const items=rec.items||[]; let gross=0, tax=0;
-    items.forEach(it=>{ const a=+it.amount||0, t=+it.taxPct||0; gross+=a; tax+=a-Math.round(a*(1-t/100)); });
+    items.forEach(it=>{ const a=+it.amount||0, t=+it.taxPct||0; gross+=it.whtBase!=null?+it.whtBase:a; tax+=it.taxAmt!=null?+it.taxAmt:(a-Math.round(a*(1-t/100))); });
     if(tax<=0) return null;
+    const _inc=items.every(it=>it.slot==='mgr-comm')?'402':'408';   // ค่านายหน้า = แถว 2 · ค่าจ้างทำงาน = แถว 5 (ค่าจ้างทำของ ค่าบริการ · ม.3 เตรส)
     await _whtFresh();
     const all=getWhtDocs()||[]; const ex=all.find(d=>d.voucherNo===rec.docNo); if(ex){ rec.whtNo=ex.docNo; return ex; }
     const doc={ id:'WHT'+Date.now()+Math.random().toString(36).slice(2,5), docNo:_whtNextNo(rec.date), payer:_whtPayer(), payee:Object.assign(_whtPayeeOf(s),{staffId:rec.staffId}),
-      incomeType:'402', payDate:_anyDateIso(rec.date), amount:gross, tax, taxPct:Math.round(tax/gross*1000)/10, auto:true, voucherNo:rec.docNo,
+      incomeType:_inc, payDate:_anyDateIso(rec.date), amount:gross, tax, taxPct:Math.round(tax/gross*1000)/10, auto:true, voucherNo:rec.docNo,
       createdAt:new Date().toISOString(), createdBy:currentUser?.nickname||currentUser?.email||'' };
     all.unshift(doc); await saveWhtDocs(all); rec.whtNo=doc.docNo; try{ renderWhtRecent(); }catch(e){}
     return doc;
@@ -33878,7 +33897,7 @@ const _origSaveStaff = window.saveStaff;
   </div>
 </div>
 
-<script src="scene/nd.js?v=20261210-05"></script><script src="scene/nd-profile.js?v=20261210-05"></script><script src="scene/nd-plan.js?v=20261210-05"></script><script src="scene/nd-cal.js?v=20261210-05"></script><script src="scene/nd-mobile.js?v=20261210-05"></script><script src="scene/nd-register.js?v=20261210-05"></script><script src="scene/nd-work.js?v=20261210-05"></script><script src="scene/nd-docform.js?v=20261210-05"></script><script src="scene/nd-docpdf.js?v=20261210-05"></script><script src="scene/nd-acct.js?v=20261210-05"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
+<script src="scene/nd.js?v=20261210-06"></script><script src="scene/nd-profile.js?v=20261210-06"></script><script src="scene/nd-plan.js?v=20261210-06"></script><script src="scene/nd-cal.js?v=20261210-06"></script><script src="scene/nd-mobile.js?v=20261210-06"></script><script src="scene/nd-register.js?v=20261210-06"></script><script src="scene/nd-work.js?v=20261210-06"></script><script src="scene/nd-docform.js?v=20261210-06"></script><script src="scene/nd-docpdf.js?v=20261210-06"></script><script src="scene/nd-acct.js?v=20261210-06"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
 <script>
 /* ══ 🔄 อัปเดตอัตโนมัติ ══════════════════════════════════════════════
    ปัญหาเดิม: อัปโหลดเว็บใหม่แล้วทีมเปิดแท็บค้างไว้ / เบราว์เซอร์จำไฟล์เก่า (GitHub เก็บแคช ~10 นาที)
@@ -33890,7 +33909,7 @@ const _origSaveStaff = window.saveStaff;
    ═══════════════════════════════════════════════════════════════════ */
 // 📱 PWA: ลงทะเบียน service worker (เปิดครั้งถัดไปเร็วขึ้น + ติดตั้งเป็นแอปได้)
 if('serviceWorker' in navigator && location.protocol!=='file:'){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
-var UPD_BUILD = '20261210-05';
+var UPD_BUILD = '20261210-06';
 (function(){
   if(location.protocol==='file:') return;
   var shown=false, timer=null, left=20;
