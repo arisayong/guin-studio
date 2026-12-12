@@ -966,7 +966,7 @@ body.sidebar-collapsed .main-content{
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<link rel="stylesheet" href="scene/nd.css?v=20261212-02"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
+<link rel="stylesheet" href="scene/nd.css?v=20261212-04"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
 </head>
 <body>
 
@@ -18584,7 +18584,9 @@ function renderQueue() {
       items.push(editAmt, markPaid);
       if (status === 'approved') items.push('hr', {t:'↩️ ยกเลิกอนุมัติ', js:`qRevert(${a})`, danger:1});
     }
-    if (status !== 'paid' && (w?.amount||0) > 1) items.push('hr', {t:'✂️ แบ่งจ่ายเป็นงวด (เช่น จ่ายครึ่งก่อน)', js:`qSplitPay(${a})`});
+    if (status !== 'paid' && status !== 'waiting_client' && (cs === 'none' || cs === 'sent') && !(clientPaid && cs === 'confirmed'))
+      items.unshift({t:'💸 จ่ายคนนี้ก่อน (ลูกค้าจ่ายมาบางส่วน)', js:`qPickPay('${pid}','${wid}|${slot}')`}, 'hr');
+    if (status !== 'paid' && (w?.amount||0) > 1) items.push('hr', {t:(+w?.prepaid>0?'💵 แก้ยอดที่จ่ายไปแล้วบางส่วน':'💵 บันทึกว่าจ่ายไปแล้วบางส่วน (นอกระบบ · ออกใบรวมตอนท้าย)'), js:`qPrepaid(${a})`}, {t:'✂️ แบ่งจ่ายเป็นงวด (เช่น จ่ายครึ่งก่อน)', js:`qSplitPay(${a})`});
     return `<div class="nq-act">${main}${_qMoreBtn(title, items)}</div>`;
   }
 
@@ -18632,7 +18634,10 @@ function renderQueue() {
     else if (_late)          headerStatus = _qBtn('↻ ตามทีมที่ค้าง','nq-orange',_expand,'มีใบที่ส่งไปเกิน 3 วัน — เปิดดูรายคนเพื่อส่งซ้ำ');
     else                     headerStatus = _qTag(`⏳ รอทีมยืนยัน ${_live.length-_sent.length}/${_live.length}`,'nq-wait');
     const cancelableCount = g.workers.filter(w => w.status!=='paid' && ['sent','confirmed'].includes(getWorkerConfirmStatus(w))).length;
+    const _pickable = _live.filter(w => !w.holdPay && getWorkerConfirmStatus(w) !== 'rejected');
+    const pickBtn = (!clientPaid && _pickable.length) ? _qBtn('☑️ เลือกจ่ายบางคน','nq-green',`qPickPay('${p.id}')`,'ลูกค้าจ่ายมาบางส่วน → ติ๊กเลือกคนที่จะจ่ายก่อน แล้วออกใบสำคัญจ่าย + 50 ทวิ เฉพาะคนนั้น') : '';
     const headerMore = _qMoreBtn(projDisp(p), [
+      _pickable.length ? {t:'☑️ เลือกจ่ายบางคนก่อน (ลูกค้าจ่ายมาบางส่วน)', js:`qPickPay('${p.id}')`} : null,
       (!clientPaid && _toBox.length) ? {t:`📦 บันทึกทั้งทีมเข้ากล่องก่อน (${_toBox.length})`, js:`qBoxAll('${p.id}')`} : null,
       (_confirmCart.size && !(clientPaid && !_rej.length && !_toBox.length && _inBox.length)) ? {t:`📤 เปิดกล่อง · ส่งใบยืนยันยอด (${_confirmCart.size})`, js:'openConfirmCart()'} : null,
       (!clientPaid && _conf.length) ? {t:`💸 จ่ายทีมก่อนลูกค้าจ่าย (${_conf.length})`, js:`qPayAll('${p.id}')`} : null,
@@ -18690,6 +18695,7 @@ function renderQueue() {
         <div style="min-width:110px">
           <div style="font-weight:800;font-size:16px;color:var(--accent2)">${w.amount ? fmtB(w.amount) : '<span style="color:var(--text2);font-size:12px">TBD</span>'}</div>
           ${w.ratePerUnit&&w.unit ? `<div style="font-size:10px;color:var(--text2)">${fmtB(w.ratePerUnit)}/${w.unit}</div>` : ''}
+          ${(+w.prepaid>0 && w.status!=='paid') ? `<div onclick="event.stopPropagation();qPrepaid('${p.id}','${w.id}','${w.slot}')" title="จ่ายนอกระบบไปแล้วบางส่วน · กดเพื่อแก้" style="cursor:pointer;margin-top:3px;font-size:10.5px;font-weight:700;color:var(--orange);background:rgba(255,158,0,.1);border:1px solid rgba(255,158,0,.35);border-radius:7px;padding:1px 7px;display:inline-block">💵 จ่ายแล้ว ${fmtB(w.prepaid)} · เหลือโอน ${fmtB((()=>{ const a=w.amount||0, t=parseFloat((p.tax||{})[String(w.slot||'').split('-')[0]])||0; return a-(t?a-Math.round(a*(1-t/100)):0)-w.prepaid; })())}${(parseFloat((p.tax||{})[String(w.slot||'').split('-')[0]])||0)?' (หักภาษีแล้ว)':''}</div>` : ''}
         </div>
         <!-- Bank -->
         <div style="min-width:140px;font-size:12px">
@@ -18748,7 +18754,7 @@ function renderQueue() {
           </div>
         </div>
         <div class="qgroup-r3" style="display:contents">
-          <div class="qgroup-action nq-act" style="margin-left:4px" onclick="event.stopPropagation()">${headerStatus}${headerMore}</div>
+          <div class="qgroup-action nq-act" style="margin-left:4px" onclick="event.stopPropagation()">${pickBtn}${headerStatus}${headerMore}</div>
         </div>
         <div class="qgroup-chevron" style="font-size:12px;color:var(--text2);margin-left:6px;transition:transform .2s" id="${groupId}-chevron">${_expandedQueueGroups.has(groupId)?'▼':'▶'}</div>
       </div>
@@ -19059,6 +19065,127 @@ async function qPayAll(projId) {
   }
   toast(`✅ จ่ายทีม ${successCount}/${readyWorkers.length} คนสำเร็จ`, 'success');
   renderQueue();
+}
+
+// ☑️ เลือกจ่ายบางคนก่อน — ลูกค้าจ่ายมาบางส่วน · ไม่ต้องกด "ลูกค้าจ่ายแล้ว" ทั้งโปรเจกต์
+//    ติ๊กคน → คนที่ยังไม่ยืนยันยอด = แอดมินยืนยันแทนตามยอดนี้ → พาไปหน้าออกใบสำคัญจ่าย (เลือกไว้ให้เฉพาะคนที่ติ๊ก) → ออกจริงแล้วได้ 50 ทวิ คู่กัน
+let _qpp = null;
+function _qppLive(p){ return (p.workers||[]).filter(w=>w && w.status!=='paid' && !w.holdPay && getStaffById(w.id)); }
+function qPickPay(projId, preKey){
+  const p=getProjects().find(x=>x.id===projId); if(!p) return;
+  if(!_qppLive(p).length){ toast('ไม่มีคนที่ค้างจ่ายในโปรเจกต์นี้','info'); return; }
+  _qpp={projId, sel:new Set(preKey?[preKey]:[])};
+  _tagOverlayShow('☑️ เลือกจ่ายบางคนก่อน · '+esc(projDisp(p)), '<div id="qpp-body"></div>', 620);
+  const ov=document.getElementById('tag-overlay'); if(ov) ov.onclick=null;   // ปิดด้วย ✕ เท่านั้น กันเผลอกดนอกกรอบ
+  _qppDraw();
+}
+function _qppToggle(k){ if(!_qpp) return; if(_qpp.sel.has(k)) _qpp.sel.delete(k); else _qpp.sel.add(k); _qppDraw(); }
+function _qppAll(on){ if(!_qpp) return; const p=getProjects().find(x=>x.id===_qpp.projId); if(!p) return;
+  _qpp.sel=new Set(on?_qppLive(p).filter(w=>getWorkerConfirmStatus(w)!=='rejected').map(w=>w.id+'|'+w.slot):[]); _qppDraw(); }
+function _qppDraw(){
+  const box=document.getElementById('qpp-body'); if(!box||!_qpp) return;
+  const p=getProjects().find(x=>x.id===_qpp.projId); if(!p) return;
+  const live=_qppLive(p);
+  const RL={dub:'🎤 Dubbing',adp:'✍️ Adaptation',mix:'🎧 Mix',qc:'✅ QC',sub:'🎬 Sub & Video',trn:'🌐 แปล',oth:'🧩 อื่น ๆ',mgr:'🗂️ Manager'};
+  const CS={confirmed:['✅ ยืนยันยอดแล้ว','var(--green)'],sent:['⏳ รอทีมยืนยัน','var(--orange)'],rejected:['❌ ปฏิเสธยอด · แก้ยอดก่อน','var(--red)'],none:['ยังไม่ส่งใบยืนยัน','var(--text2)']};
+  let sum=0, n=0, nAuto=0;
+  const rows=live.map(w=>{
+    const s=getStaffById(w.id), k=w.id+'|'+w.slot, cs=getWorkerConfirmStatus(w), dis=cs==='rejected';
+    const on=!dis && _qpp.sel.has(k);
+    if(on){ sum+=(w.amount||0); n++; if(cs!=='confirmed') nAuto++; }
+    const st=CS[cs]||CS.none;
+    const role=(RL[String(w.slot||'').split('-')[0]]||w.slot)+(w.partNo?` · งวด ${w.partNo}`:'')+(+w.prepaid>0?` · 💵 จ่ายไปแล้ว ${fmtB(w.prepaid)}`:'');
+    return `<div ${dis?'':`onclick="_qppToggle('${k}')"`} style="display:flex;align-items:center;gap:10px;padding:9px 11px;margin-bottom:6px;border-radius:9px;cursor:${dis?'not-allowed':'pointer'};opacity:${dis?.5:1};background:${on?'rgba(0,223,160,.08)':'rgba(0,0,0,.18)'};border:1.5px solid ${on?'var(--green)':'var(--border2)'}">
+      <div style="width:19px;height:19px;border-radius:5px;flex-shrink:0;border:2px solid ${on?'var(--green)':'var(--border)'};background:${on?'var(--green)':'transparent'};display:flex;align-items:center;justify-content:center;color:#002a1e;font-size:12px;font-weight:900">${on?'✓':''}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700">${esc(s.name||s.nickname||'')}${s.nickname&&s.name!==s.nickname?` <span style="color:var(--text2);font-weight:500;font-size:11.5px">(${esc(s.nickname)})</span>`:''}</div>
+        <div style="font-size:10.5px;color:var(--text2);margin-top:2px">${role} · <span style="color:${st[1]}">${st[0]}</span></div></div>
+      <div style="font-size:14px;font-weight:800;color:var(--accent2)">${fmtB(w.amount||0)}</div></div>`;
+  }).join('');
+  box.innerHTML=`<div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:10px">ลูกค้าจ่ายมาบางส่วน → ติ๊กเฉพาะคนที่จะจ่ายรอบนี้ · สถานะ "รอลูกค้าจ่าย" ของโปรเจกต์ยังคงเดิม คนที่ไม่ได้ติ๊กรอจ่ายตามปกติ</div>
+    <div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn btn-xs btn-outline" onclick="_qppAll(1)">✓ เลือกทั้งหมด</button><button class="btn btn-xs btn-outline" onclick="_qppAll(0)">✗ ล้าง</button></div>
+    ${rows}
+    ${nAuto?`<div style="font-size:11.5px;color:var(--orange);background:rgba(255,158,0,.08);border:1px solid rgba(255,158,0,.3);border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.55">⚠️ ${nAuto} คนยังไม่ได้ยืนยันยอดในระบบ → ระบบจะบันทึกว่า "แอดมินยืนยันแทน" ตามยอดที่เห็นนี้ (ตรวจยอดให้ถูกก่อน · แก้ยอดได้จากเมนู ⋯ ในคิว)</div>`:''}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border2);flex-wrap:wrap">
+      <div style="font-size:12.5px;color:var(--text2)">เลือก <b style="color:var(--text)">${n}</b> คน · รวม <b style="color:var(--green);font-size:15px">${fmtB(sum)}</b></div>
+      <button class="btn btn-sm" style="background:var(--green);color:#002a1e;font-weight:800;border:none${n?'':';opacity:.45'}" ${n?'':'disabled'} onclick="_qppGo()">💸 ไปออกใบสำคัญจ่าย + 50 ทวิ (${n} คน)</button>
+    </div>`;
+}
+async function _qppGo(){
+  if(!_qpp) return; const p=getProjects().find(x=>x.id===_qpp.projId); if(!p) return;
+  const pick=_qppLive(p).filter(w=>_qpp.sel.has(w.id+'|'+w.slot) && getWorkerConfirmStatus(w)!=='rejected');
+  if(!pick.length){ toast('ยังไม่ได้เลือกใคร','warn'); return; }
+  if(!canTransfer()){ document.getElementById('tag-overlay')?.remove(); _askPayRequest(pick.map(w=>_reqItem(getStaffById(w.id),p,w)),'คิวจ่ายเงิน · จ่ายบางคนก่อน · '+p.name); return; }
+  const now=new Date().toISOString();
+  for(const w of pick){
+    if(getWorkerConfirmStatus(w)==='confirmed') continue;
+    const ok=await _updateWorkerConfirm(p.id, w.id, w.slot, { confirmStatus:'confirmed', confirmRespondedAt:now, confirmSentAt:w.confirmSentAt||now,
+      confirmAmount:w.amount||0, confirmRejectReason:null, confirmByAdmin:(currentUser?.nickname||currentUser?.name||'admin'), confirmNote:'จ่ายก่อน · ลูกค้าจ่ายมาบางส่วน' });
+    if(!ok) return;
+    try{ if(isInConfirmCart(p.id, w.id, w.slot)) removeFromConfirmCart(p.id, w.id, w.slot); }catch(e){}
+  }
+  try{ logAudit('queue.paypick', p.name, 'เลือกจ่ายก่อน '+pick.length+' คน (ลูกค้าจ่ายบางส่วน)'); }catch(e){}
+  document.getElementById('tag-overlay')?.remove();
+  // เตรียมหน้าออกใบ: ดูทุกรอบ + ติ๊กไว้เฉพาะงานที่เลือก
+  _vcDateAll=true; _vcDateFilterUserSet=true; _vcDateSel=new Set();
+  const people=[...new Set(pick.map(w=>w.id))];
+  people.forEach(id=>{ _vcByPersonSelected.set(id, new Set(pick.filter(w=>w.id===id).map(w=>p.id+'|'+w.slot))); _vcByPersonExpanded.add(id); });
+  _qpp=null;
+  try{ renderQueue(); updateQueueBadge(); }catch(e){}
+  nav('docs');
+  setTimeout(()=>{
+    try{ switchDocsMain('worker', document.querySelector('#docs-main-tabs .tab[onclick*="worker"]')||null); }catch(e){}
+    try{ renderVcByPerson(); }catch(e){}
+    if(people.length===1){ try{ issuePersonVoucher(people[0]); }catch(e){} }
+    else toast(`💸 เลือกไว้ ${people.length} คนแล้ว — กด "📧 ออกใบ + ส่งอีเมล" ในการ์ดของแต่ละคน (ได้ 50 ทวิ คู่กันอัตโนมัติ)`,'info');
+  },400);
+}
+
+// 💵 จ่ายไปแล้วบางส่วน (นอกระบบ) — บันทึกย้อนหลัง · ไม่ออกใบตอนนี้ · ใบสำคัญจ่าย + 50 ทวิ ออก "ใบเดียว ยอดเต็ม" ตอนจ่ายส่วนที่เหลือ
+//    ใบสำคัญจ่ายจะแสดง: รวมค่าจ้าง − ภาษี(จากยอดเต็ม) − จ่ายล่วงหน้าแล้ว = ยอดโอนครั้งนี้
+function qPrepaid(projId, workerId, slot){
+  const p=getProjects().find(x=>x.id===projId), w=p&&(p.workers||[]).find(x=>x&&x.id===workerId&&x.slot===slot), s=getStaffById(workerId);
+  if(!p||!w||!s){ toast('ไม่พบข้อมูล','error'); return; }
+  if(w.status==='paid'){ toast('รายการนี้ออกใบจ่ายแล้ว','warn'); return; }
+  const pre=String(w.slot||'').split('-')[0], pct=parseFloat((p.tax||{})[pre])||0, amt=w.amount||0;
+  const today=new Date().toISOString().split('T')[0];
+  _tagOverlayShow('💵 จ่ายไปแล้วบางส่วน · '+esc(s.nickname||s.name||''), `
+    <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:10px">${esc(projDisp(p))} · ยอดเต็ม <b style="color:var(--text)">${fmtB(amt)}</b>${pct?` · หักภาษี ${pct}%`:''}<br>
+      บันทึกยอดที่โอนให้ไปแล้วนอกระบบ (ยังไม่ออกใบ) · ตอนจ่ายส่วนที่เหลือ ระบบจะออก <b style="color:var(--text)">ใบสำคัญจ่าย + 50 ทวิ ใบเดียวด้วยยอดเต็ม</b> แล้วหักยอดนี้ออกจากยอดโอนให้เอง</div>
+    <label style="font-size:11.5px;color:var(--text2)">ยอดที่โอนไปแล้ว (บาท)</label>
+    <input id="pp-amt" type="number" min="0" step="0.01" class="form-input" value="${+w.prepaid>0?w.prepaid:''}" placeholder="เช่น ${Math.round(amt/2)}" oninput="_qPrepaidCalc(${amt},${pct})" style="width:100%;margin:3px 0 8px">
+    <div style="display:flex;gap:6px;margin:-2px 0 9px;flex-wrap:wrap"><button class="btn btn-xs btn-outline" onclick="document.getElementById('pp-amt').value=${Math.round(amt/2)};_qPrepaidCalc(${amt},${pct})">ครึ่งหนึ่ง (${fmtB(Math.round(amt/2))})</button></div>
+    <label style="font-size:11.5px;color:var(--text2)">วันที่โอน</label>
+    <input id="pp-date" type="date" class="form-input" value="${w.prepaidDate||today}" style="width:100%;margin:3px 0 8px">
+    <label style="font-size:11.5px;color:var(--text2)">หมายเหตุ (ไม่บังคับ)</label>
+    <input id="pp-note" class="form-input" value="${esc(w.prepaidNote||'')}" placeholder="เช่น โอนจากบัญชีบริษัท กสิกร" style="width:100%;margin:3px 0 10px">
+    <div id="pp-calc" style="font-size:12px;background:rgba(0,0,0,.2);border:1px solid var(--border2);border-radius:8px;padding:9px 11px;line-height:1.7"></div>
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap">
+      ${+w.prepaid>0?`<button class="btn btn-sm btn-outline" style="color:var(--red)" onclick="_qPrepaidSave('${projId}','${workerId}','${slot}',true)">🗑️ ล้างยอดนี้</button>`:'<span></span>'}
+      <button class="btn btn-sm" style="background:var(--green);color:#002a1e;font-weight:800;border:none" onclick="_qPrepaidSave('${projId}','${workerId}','${slot}')">💾 บันทึก</button>
+    </div>`, 440);
+  const ov=document.getElementById('tag-overlay'); if(ov) ov.onclick=null;
+  _qPrepaidCalc(amt,pct);
+}
+function _qPrepaidCalc(amt,pct){
+  const el=document.getElementById('pp-calc'); if(!el) return;
+  const pp=+document.getElementById('pp-amt')?.value||0, tax=pct?amt-Math.round(amt*(1-pct/100)):0, left=amt-tax-pp;
+  el.innerHTML=`ใบสำคัญจ่ายตอนท้าย (ใบเดียว):<br>รวมค่าจ้าง <b>${fmtB(amt)}</b>${tax?` − ภาษี ${pct}% <b>${fmtB(tax)}</b>`:''} − จ่ายไปแล้ว <b>${fmtB(pp)}</b><br>= เหลือโอนครั้งหน้า <b style="color:${left<0?'var(--red)':'var(--green)'};font-size:14px">${fmtB(left)}</b>${tax?`<br><span style="color:var(--text2)">50 ทวิ: ยอดเงินได้ ${fmtB(amt)} · ภาษี ${fmtB(tax)} (ใบเดียว)</span>`:''}`;
+}
+async function _qPrepaidSave(projId, workerId, slot, clear){
+  const p=getProjects().find(x=>x.id===projId), w=p&&(p.workers||[]).find(x=>x&&x.id===workerId&&x.slot===slot); if(!w) return;
+  let amt=0, date='', note='';
+  if(!clear){
+    amt=Math.round((+document.getElementById('pp-amt')?.value||0)*100)/100; date=document.getElementById('pp-date')?.value||''; note=(document.getElementById('pp-note')?.value||'').trim();
+    if(!(amt>0)){ toast('กรอกยอดที่จ่ายไปแล้ว','warn'); return; }
+    if(amt>=(w.amount||0)){ toast('ยอดที่จ่ายไปแล้วต้องน้อยกว่ายอดเต็ม (ถ้าจ่ายครบแล้ว ใช้ "จ่ายนอกระบบไปแล้ว")','warn'); return; }
+  } else if(!confirm('ล้างยอดที่บันทึกว่าจ่ายไปแล้วบางส่วน?')) return;
+  const r=await saveProjectMerge(projId, pp=>{ const x=(pp.workers||[]).find(y=>y&&y.id===workerId&&y.slot===slot); if(!x) return;
+    if(clear){ x.prepaid=null; x.prepaidDate=null; x.prepaidNote=null; } else { x.prepaid=amt; x.prepaidDate=date; x.prepaidNote=note; x.prepaidBy=currentUser?.nickname||currentUser?.name||''; } });
+  if(!r.ok){ toast('บันทึกไม่สำเร็จ','error'); return; }
+  try{ logAudit('queue.prepaid', p.name, clear?'ล้างยอดจ่ายล่วงหน้า':('จ่ายล่วงหน้า '+fmtB(amt)+' · '+((getStaffById(workerId)||{}).nickname||workerId))); }catch(e){}
+  document.getElementById('tag-overlay')?.remove();
+  try{ renderQueue(); }catch(e){}
+  toast(clear?'ล้างแล้ว':`💵 บันทึกแล้ว — จ่ายไปแล้ว ${fmtB(amt)} · ตอนออกใบจะหักให้อัตโนมัติ`,'success');
 }
 
 /* ถามก่อน revert จากสถานะ 'รอลูกค้าจ่าย' → 'รอตรวจสอบ' */
@@ -24852,6 +24979,7 @@ function _mailerBody(s, works, totalAmt, date, vNo){
     <table style="width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 14px;border-top:1px solid #eee"><tbody>${lines}</tbody></table>
     <table style="border-collapse:collapse;font-size:14px;margin-bottom:14px"><tbody>
       ${row('ยอดรวมทั้งสิ้น:',`<strong style="color:#1565FF">${fmtB(totalAmt)}</strong>`)}
+      ${(()=>{ const pp=works.reduce((a,{w})=>a+(+w.prepaid||0),0); return pp?row('จ่ายล่วงหน้าไปแล้ว:',fmtB(pp)+' (หักออกจากยอดโอนครั้งนี้แล้ว)'):''; })()}
       ${row('วันที่:',dd)}
       ${row('บัญชี:',`${esc(s.bank||'')} ${esc(s.account||'')}`.trim()||'—')}
       ${row('เลขที่ใบสำคัญ:',`<strong>${esc(vNo)}</strong>`)}
@@ -25081,7 +25209,7 @@ function _splitTaxFields(w, p, batch){
   return {taxPct:pct, taxAmt:Math.max(0,(total-Math.round(total*(1-pct/100)))-wh), whtBase:Math.max(0,total-cert), splitNote:'งวดสุดท้าย · หักภาษี '+pct+'% จากยอดรวมทุกงวด '+fmtB(total)};
 }
 function _vcItemsSnap(works){ const B=new Set((works||[]).map(({w,p})=>p.id+'|'+w.id+'|'+w.slot));
-  return (works||[]).map(({w,p})=>{ const pre=(w.slot||'').split('-')[0]; const o={projId:p.id, projName:p.name, slot:w.slot, amount:w.amount||0, taxPct:parseFloat((p.tax||{})[pre])||0}; const sp=_splitTaxFields(w,p,B); return sp?Object.assign(o,sp):o; }); }
+  return (works||[]).map(({w,p})=>{ const pre=(w.slot||'').split('-')[0]; const o={projId:p.id, projName:p.name, slot:w.slot, amount:w.amount||0, taxPct:parseFloat((p.tax||{})[pre])||0}; if(+w.prepaid>0){ o.prepaid=+w.prepaid; o.prepaidDate=w.prepaidDate||''; o.prepaidNote=w.prepaidNote||''; } const sp=_splitTaxFields(w,p,B); return sp?Object.assign(o,sp):o; }); }
 function _vcConfirmedAt(staffId, items){ let t=''; (items||[]).forEach(it=>{ try{ const p=getProjects().find(x=>x.id===it.projId); const w=p&&(p.workers||[]).find(x=>x&&x.id===staffId&&x.slot===it.slot); const c=w&&w.confirmRespondedAt; if(c&&String(c)>t) t=String(c); }catch(e){} }); return t; }
 async function _vcVoucherBlob(o){ if(window.GDOC){ try{ return await GDOC.voucherBlob(o); }catch(e){ console.warn('GDOC voucher → แบบเดิม',e); } } return _vcHtmlToPdfBlob(buildMultiVoucherHTML(o)); }
 function _voucherStaffOf(v){ return v.staffId ? (getStaffById(v.staffId) || {name:v.staffName,lastName:v.staffLastName,nickname:v.staffNickname,bank:v.bank,account:v.account,email:v.email}) : {name:v.staffName,lastName:v.staffLastName,nickname:v.staffNickname,bank:v.bank,account:v.account,email:v.email}; }
@@ -25598,8 +25726,10 @@ function renderVcByPerson(){
         </div>
         <div style="text-align:right">
           <div style="font-size:10.5px;color:var(--text2)">${items.length} งาน · รวม</div>
+          ${(()=>{ const _pp=items.reduce((x,it)=>x+(+it.w.prepaid||0),0); if(!_pp) return ''; let _tx=0; try{ _vcItemsSnap(items.map(it=>({w:it.w,p:it.p}))).forEach(o=>{ const a=+o.amount||0; _tx+=o.taxAmt!=null?+o.taxAmt:(a-Math.round(a*(1-(+o.taxPct||0)/100))); }); }catch(e){}
+            return `<div style="font-size:10.5px;color:var(--orange);font-weight:700">💵 จ่ายไปแล้ว ${fmtB(_pp)} · โอนเพิ่ม ${fmtB(totalAmt-_tx-_pp)}</div>`; })()}
           <div style="font-size:17px;font-weight:800;color:var(--green)">${fmtB(totalAmt)}</div>
-          <span onclick="event.stopPropagation();_kbizCopy('${totalAmt}')" style="display:inline-block;margin-top:4px;cursor:pointer;background:rgba(0,223,160,.14);color:var(--green);border:1px solid rgba(0,223,160,.35);border-radius:12px;padding:1px 10px;font-size:10.5px;font-weight:700" title="คัดลอกยอดเงิน ไปแปะ K-BIZ">📋 คัดลอกยอด</span>
+          <span onclick="event.stopPropagation();_kbizCopy('${(()=>{ const _pp=items.reduce((x,it)=>x+(+it.w.prepaid||0),0); if(!_pp) return totalAmt; let _tx=0; try{ _vcItemsSnap(items.map(it=>({w:it.w,p:it.p}))).forEach(o=>{ const a=+o.amount||0; _tx+=o.taxAmt!=null?+o.taxAmt:(a-Math.round(a*(1-(+o.taxPct||0)/100))); }); }catch(e){} return totalAmt-_tx-_pp; })()}')" style="display:inline-block;margin-top:4px;cursor:pointer;background:rgba(0,223,160,.14);color:var(--green);border:1px solid rgba(0,223,160,.35);border-radius:12px;padding:1px 10px;font-size:10.5px;font-weight:700" title="คัดลอกยอดเงิน ไปแปะ K-BIZ">📋 คัดลอกยอด</span>
         </div>
         <div style="font-size:12px;color:var(--text2);transition:transform .2s;${isExpanded?'transform:rotate(90deg)':''}">▶</div>
       </div>
@@ -25760,7 +25890,10 @@ function buildMultiVoucherHTML(opts){
         </div>
         <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:3px solid #0d1e3d">
           <span style="font-size:14px;font-weight:700;color:#111827">ยอดที่โอน</span>
-          <span style="font-size:20px;font-weight:700;color:#1565FF">฿${(opts.totalAmt||0).toLocaleString()}</span>
+          <span style="font-size:20px;font-weight:700;color:#1565FF">฿${((opts.totalAmt||0)-(opts.items||[]).reduce((a,it)=>a+(+it.prepaid||0),0)).toLocaleString()}</span>
+        </div>
+        ${(opts.items||[]).some(it=>+it.prepaid>0)?`<div style="font-size:11.5px;color:#6b7280;padding-top:4px">หักยอดที่จ่ายล่วงหน้าไปแล้ว ฿${(opts.items||[]).reduce((a,it)=>a+(+it.prepaid||0),0).toLocaleString()} จากยอดเต็ม ฿${(opts.totalAmt||0).toLocaleString()}</div>`:''}
+        <div style="display:none">
         </div>
       </div>
     </div>
@@ -33935,7 +34068,7 @@ const _origSaveStaff = window.saveStaff;
   </div>
 </div>
 
-<script src="scene/nd.js?v=20261212-02"></script><script src="scene/nd-profile.js?v=20261212-02"></script><script src="scene/nd-plan.js?v=20261212-02"></script><script src="scene/nd-cal.js?v=20261212-02"></script><script src="scene/nd-mobile.js?v=20261212-02"></script><script src="scene/nd-register.js?v=20261212-02"></script><script src="scene/nd-work.js?v=20261212-02"></script><script src="scene/nd-docform.js?v=20261212-02"></script><script src="scene/nd-docpdf.js?v=20261212-02"></script><script src="scene/nd-acct.js?v=20261212-02"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
+<script src="scene/nd.js?v=20261212-04"></script><script src="scene/nd-profile.js?v=20261212-04"></script><script src="scene/nd-plan.js?v=20261212-04"></script><script src="scene/nd-cal.js?v=20261212-04"></script><script src="scene/nd-mobile.js?v=20261212-04"></script><script src="scene/nd-register.js?v=20261212-04"></script><script src="scene/nd-work.js?v=20261212-04"></script><script src="scene/nd-docform.js?v=20261212-04"></script><script src="scene/nd-docpdf.js?v=20261212-04"></script><script src="scene/nd-acct.js?v=20261212-04"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
 <script>
 /* ══ 🔄 อัปเดตอัตโนมัติ ══════════════════════════════════════════════
    ปัญหาเดิม: อัปโหลดเว็บใหม่แล้วทีมเปิดแท็บค้างไว้ / เบราว์เซอร์จำไฟล์เก่า (GitHub เก็บแคช ~10 นาที)
@@ -33947,7 +34080,7 @@ const _origSaveStaff = window.saveStaff;
    ═══════════════════════════════════════════════════════════════════ */
 // 📱 PWA: ลงทะเบียน service worker (เปิดครั้งถัดไปเร็วขึ้น + ติดตั้งเป็นแอปได้)
 if('serviceWorker' in navigator && location.protocol!=='file:'){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
-var UPD_BUILD = '20261212-02';
+var UPD_BUILD = '20261212-04';
 (function(){
   if(location.protocol==='file:') return;
   var shown=false, timer=null, left=20;
