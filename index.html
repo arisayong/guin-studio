@@ -966,7 +966,7 @@ body.sidebar-collapsed .main-content{
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<link rel="stylesheet" href="scene/nd.css?v=20261212-04"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
+<link rel="stylesheet" href="scene/nd.css?v=20261212-05"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
 </head>
 <body>
 
@@ -24962,7 +24962,17 @@ async function _mailerSend(payload){
 }
 // เนื้ออีเมล (HTML) สรุปยอด — ไฟล์ PDF ไปเป็นไฟล์แนบ
 //   รูปแบบที่เจ้าของเลือก: ตารางรายการ (งาน · หน้าที่ | ยอด) แล้วตามด้วย ยอดรวม / วันที่ / บัญชี / เลขที่ใบสำคัญ
-function _mailerBody(s, works, totalAmt, date, vNo){
+// 💰 สรุปยอดสำหรับอีเมล: รวมค่าจ้าง · หักภาษีกี่ % · จ่ายล่วงหน้าแล้ว · ยอดโอนสุทธิ
+function _vcMoneyBreak(items){
+  let gross=0, tax=0, pre=0; const pcts=new Set();
+  (items||[]).forEach(it=>{ const a=+it.amount||0, p=+it.taxPct||0, t=it.taxAmt!=null?(+it.taxAmt||0):(a-Math.round(a*(1-p/100)));
+    gross+=a; tax+=t; if(t>0&&p) pcts.add(p); pre+=(+it.prepaid||0); });
+  const pctTxt=[...pcts].sort((a,b)=>a-b).map(x=>x+'%').join(', ');
+  return {gross, tax, pre, net:gross-tax-pre, pctTxt};
+}
+function _vcItemLineTax(it){ const a=+it.amount||0, p=+it.taxPct||0, t=it.taxAmt!=null?(+it.taxAmt||0):(a-Math.round(a*(1-p/100)));
+  return (t>0?` (หักภาษี ณ ที่จ่าย ${p?p+'% ':''}= ${fmtB(t)})`:'')+(+it.prepaid>0?` · จ่ายล่วงหน้าแล้ว ${fmtB(it.prepaid)}`:''); }
+function _mailerBody(s, works, totalAmt, date, vNo, snapItems){
   const first=((s.name||'').trim().split(/\s+/)[0])||s.nickname||'';
   const SL={dub:'พากย์',adp:'บท',mix:'มิกซ์',qc:'QC',sub:'ซับ',trn:'แปล',oth:'อื่น ๆ',mgr:'เมเนเจอร์'};
   const td='padding:8px 10px;border-bottom:1px solid #eee';
@@ -24970,6 +24980,8 @@ function _mailerBody(s, works, totalAmt, date, vNo){
     const lbl=SL[(w.slot||'').split('-')[0]]||(w.slot||'');
     return `<tr><td style="${td}">${esc(p.name||'')} · ${lbl}</td><td style="${td};text-align:right;white-space:nowrap">${fmtB(w.amount||0)}</td></tr>`;
   }).join('');
+  let _snap=(snapItems&&snapItems.length)?snapItems:[]; if(!_snap.length) try{ _snap=_vcItemsSnap(works); }catch(e){}
+  const M=_vcMoneyBreak(_snap.length?_snap:works.map(({w})=>({amount:w.amount||0})));
   // วันที่แบบ วว/ดด/ปปปป
   const dd=(()=>{ const m=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?`${m[3]}/${m[2]}/${m[1]}`:esc(date||''); })();
   const row=(k,v)=>`<tr><td style="padding:2px 14px 2px 0;color:#555;white-space:nowrap">${k}</td><td style="padding:2px 0">${v}</td></tr>`;
@@ -24978,8 +24990,11 @@ function _mailerBody(s, works, totalAmt, date, vNo){
     <p>สตูดิโอได้โอนเงินค่าตอบแทนให้คุณตามรายการต่อไปนี้</p>
     <table style="width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 14px;border-top:1px solid #eee"><tbody>${lines}</tbody></table>
     <table style="border-collapse:collapse;font-size:14px;margin-bottom:14px"><tbody>
-      ${row('ยอดรวมทั้งสิ้น:',`<strong style="color:#1565FF">${fmtB(totalAmt)}</strong>`)}
-      ${(()=>{ const pp=works.reduce((a,{w})=>a+(+w.prepaid||0),0); return pp?row('จ่ายล่วงหน้าไปแล้ว:',fmtB(pp)+' (หักออกจากยอดโอนครั้งนี้แล้ว)'):''; })()}
+      ${(M.tax||M.pre)?row('ยอดรวมค่าจ้าง:',fmtB(M.gross)):''}
+      ${M.tax?row(`หักภาษี ณ ที่จ่าย${M.pctTxt?' '+M.pctTxt:''}:`,'− '+fmtB(M.tax)):''}
+      ${M.pre?row('หักยอดที่จ่ายล่วงหน้าไปแล้ว:','− '+fmtB(M.pre)):''}
+      ${row((M.tax||M.pre)?'ยอดโอนสุทธิ:':'ยอดรวมทั้งสิ้น:',`<strong style="color:#1565FF">${fmtB((M.tax||M.pre)?M.net:totalAmt)}</strong>`)}
+      ${M.tax?row('','<span style="color:#666;font-size:13px">ภาษีที่หักไว้ บริษัทนำส่งกรมสรรพากรแทนคุณ · แนบหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) มาด้วย</span>'):''}
       ${row('วันที่:',dd)}
       ${row('บัญชี:',`${esc(s.bank||'')} ${esc(s.account||'')}`.trim()||'—')}
       ${row('เลขที่ใบสำคัญ:',`<strong>${esc(vNo)}</strong>`)}
@@ -25109,7 +25124,7 @@ async function issueAndAutoEmailAll(){
     if(hasEmail){
       try{
         const files=await _vcMailFiles(rec, s);
-        await _mailerSend({ to:s.email, subject:'ใบสำคัญจ่าย '+vNo+' — Guin Home Studio', htmlBody:_mailerBody(s,works,totalAmt,date,vNo)+_vcMailNote(files,rec), pdfBase64:files[0].b64, pdfName:files[0].name, attachments:files });
+        await _mailerSend({ to:s.email, subject:'ใบสำคัญจ่าย '+vNo+' — Guin Home Studio', htmlBody:_mailerBody(s,works,totalAmt,date,vNo,rec.items)+_vcMailNote(files,rec), pdfBase64:files[0].b64, pdfName:files[0].name, attachments:files });
         rec.emailStatus='sent'; rec.emailSentAt=new Date().toISOString();
         sent++;
       }catch(e){ console.warn('auto email fail:', wid, e); rec.emailStatus='failed'; rec.emailError=String((e&&e.message)||e); failSend++; }
@@ -25447,7 +25462,7 @@ async function _vcSendVoucherEmail(v){
   try{
     const files=await _vcMailFiles(v, s);
     const works=(v.items||[]).map(it=>({w:{slot:it.slot,amount:it.amount}, p:{name:it.projName}}));
-    await _mailerSend({ to:email, subject:'ใบสำคัญจ่าย '+v.docNo+' — Guin Home Studio', htmlBody:_mailerBody(s, works, v.totalAmount||v.amount||0, v.date, v.docNo)+_vcMailNote(files,v), pdfBase64:files[0].b64, pdfName:files[0].name, attachments:files });
+    await _mailerSend({ to:email, subject:'ใบสำคัญจ่าย '+v.docNo+' — Guin Home Studio', htmlBody:_mailerBody(s, works, v.totalAmount||v.amount||0, v.date, v.docNo, v.items)+_vcMailNote(files,v), pdfBase64:files[0].b64, pdfName:files[0].name, attachments:files });
     _vcSetVoucherEmailStatus(v.docNo,'sent');
     return true;
   }catch(e){ _vcSetVoucherEmailStatus(v.docNo,'failed', String((e&&e.message)||e)); return false; }
@@ -26107,12 +26122,20 @@ function _vcOpenGmailForVoucher(vNo){
   const lastName = (liveStaff?.lastName || d.staffLastName || '').trim();
   const firstName = fullName ? fullName.split(/\s+/)[0] : (d.staffNickname||'');
   const items = d.items || [{projName: d.projName, slot: d.slot, amount: d.amount}];
-  const lines = items.map(it => `• ${it.projName}: ${fmtB(it.amount||0)}`).join('\n');
+  const lines = items.map(it => `• ${it.projName}: ${fmtB(it.amount||0)}${_vcItemLineTax(it)}`).join('\n');
+  const M = _vcMoneyBreak(items);
+  const sumTxt = (M.tax||M.pre)
+    ? 'ยอดรวมค่าจ้าง: '+fmtB(M.gross)+'\n'+
+      (M.tax ? 'หักภาษี ณ ที่จ่าย'+(M.pctTxt?' '+M.pctTxt:'')+': − '+fmtB(M.tax)+'\n' : '')+
+      (M.pre ? 'หักยอดที่จ่ายล่วงหน้าไปแล้ว: − '+fmtB(M.pre)+'\n' : '')+
+      'ยอดโอนสุทธิ: '+fmtB(M.net)+'\n'+
+      (M.tax ? '(ภาษีที่หักไว้ บริษัทนำส่งกรมสรรพากรแทนคุณ · แนบหนังสือรับรองการหักภาษี ณ ที่จ่าย 50 ทวิ มาด้วย)\n' : '')
+    : 'ยอดรวมทั้งสิ้น: '+fmtB(d.totalAmount||d.amount||0)+'\n';
   const subject = encodeURIComponent('ใบสำคัญจ่าย '+vNo+' — Guin Home Studio');
   const body = encodeURIComponent(
     'เรียน คุณ'+firstName+'\n\n'+
     'สตูดิโอได้โอนเงินค่าตอบแทนให้คุณตามรายการต่อไปนี้:\n\n'+lines+'\n\n'+
-    'ยอดรวมทั้งสิ้น: '+fmtB(d.totalAmount||d.amount||0)+'\n'+
+    sumTxt+
     'วันที่: '+(d.date||'')+'\n'+
     'บัญชี: '+(d.bank||'—')+' '+(d.account||'')+'\n'+
     'เลขที่ใบสำคัญ: '+vNo+'\n'+
@@ -34068,7 +34091,7 @@ const _origSaveStaff = window.saveStaff;
   </div>
 </div>
 
-<script src="scene/nd.js?v=20261212-04"></script><script src="scene/nd-profile.js?v=20261212-04"></script><script src="scene/nd-plan.js?v=20261212-04"></script><script src="scene/nd-cal.js?v=20261212-04"></script><script src="scene/nd-mobile.js?v=20261212-04"></script><script src="scene/nd-register.js?v=20261212-04"></script><script src="scene/nd-work.js?v=20261212-04"></script><script src="scene/nd-docform.js?v=20261212-04"></script><script src="scene/nd-docpdf.js?v=20261212-04"></script><script src="scene/nd-acct.js?v=20261212-04"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
+<script src="scene/nd.js?v=20261212-05"></script><script src="scene/nd-profile.js?v=20261212-05"></script><script src="scene/nd-plan.js?v=20261212-05"></script><script src="scene/nd-cal.js?v=20261212-05"></script><script src="scene/nd-mobile.js?v=20261212-05"></script><script src="scene/nd-register.js?v=20261212-05"></script><script src="scene/nd-work.js?v=20261212-05"></script><script src="scene/nd-docform.js?v=20261212-05"></script><script src="scene/nd-docpdf.js?v=20261212-05"></script><script src="scene/nd-acct.js?v=20261212-05"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
 <script>
 /* ══ 🔄 อัปเดตอัตโนมัติ ══════════════════════════════════════════════
    ปัญหาเดิม: อัปโหลดเว็บใหม่แล้วทีมเปิดแท็บค้างไว้ / เบราว์เซอร์จำไฟล์เก่า (GitHub เก็บแคช ~10 นาที)
@@ -34080,7 +34103,7 @@ const _origSaveStaff = window.saveStaff;
    ═══════════════════════════════════════════════════════════════════ */
 // 📱 PWA: ลงทะเบียน service worker (เปิดครั้งถัดไปเร็วขึ้น + ติดตั้งเป็นแอปได้)
 if('serviceWorker' in navigator && location.protocol!=='file:'){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
-var UPD_BUILD = '20261212-04';
+var UPD_BUILD = '20261212-05';
 (function(){
   if(location.protocol==='file:') return;
   var shown=false, timer=null, left=20;
