@@ -966,7 +966,7 @@ body.sidebar-collapsed .main-content{
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<link rel="stylesheet" href="scene/nd.css?v=20261210-06"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
+<link rel="stylesheet" href="scene/nd.css?v=20261212-02"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
 </head>
 <body>
 
@@ -2031,6 +2031,7 @@ body.sidebar-collapsed .main-content{
      <button class="btn btn-outline" onclick="openTagManager()" title="สร้าง/ลบหัวข้อ Tag หมายเหตุประจำตัว">🏷️ จัดการ Tag</button>
      <button class="btn btn-outline" onclick="openBulkDiscordLink()" title="ดึงสมาชิกทั้งเซิร์ฟเวอร์ Discord มาจับคู่กับทะเบียนทีม ผูกครั้งเดียวจำตลอด — ใครผูกแล้วมีป้าย 🔗 บนการ์ด">🔗 ผูก Discord ทั้งทีม</button>
      <button class="btn btn-outline" onclick="pullSocialDemoFromSheet(event.shiftKey)" title="ดึง ช่องทางโซเชียล + ลิงก์ตัวอย่างผลงาน จากชีทฟอร์มสมัครทีม มาใส่ให้ทุกคนอัตโนมัติ (กด Shift ค้างแล้วคลิก = เปลี่ยนลิงก์ชีท)">📋 ดึงโซเชียล/เดโม่</button>
+     <button class="btn btn-outline" onclick="openAddStaff(true)" title="คนนอกที่ไม่ได้เข้าระบบ — เรากรอกข้อมูลเอง ไว้ออกใบสำคัญจ่าย">🌐 เพิ่มฟรีแลนซ์นอก</button>
      <button class="btn btn-blue" onclick="openAddStaff()">➕ เพิ่มสมาชิก</button>
     </div>
    </div>
@@ -3211,6 +3212,15 @@ body.sidebar-collapsed .main-content{
      <select class="form-input form-select" id="st-gender"><option>ชาย</option><option>หญิง</option><option>อื่นๆ</option></select>
     </div>
    </div>
+   <label id="st-ext-box" style="display:flex;gap:10px;align-items:flex-start;padding:10px 14px;margin:0 0 14px;border-radius:10px;border:1px dashed rgba(148,163,184,.5);background:rgba(148,163,184,.06);cursor:pointer">
+    <input type="checkbox" id="st-external" style="margin-top:3px;accent-color:#94A3B8">
+    <span><b>🌐 ฟรีแลนซ์นอก</b> <span style="font-size:11.5px;color:var(--text2)">— ไม่ได้เข้าระบบ เรากรอกข้อมูลเอง ไว้ออกใบสำคัญจ่าย / 50 ทวิ และจ้างครั้งหน้าไม่ต้องหาใหม่ (อีเมลใส่หรือไม่ใส่ก็ได้ ถ้าใส่ ระบบส่งใบสำคัญจ่ายให้ทางเมล)</span></span>
+   </label>
+   <div class="form-row">
+    <div class="form-group"><label class="form-label">เลขบัตรประชาชน / เลขผู้เสียภาษี <span style="color:var(--text2)">(ใช้ใน 50 ทวิ)</span></label><input class="form-input" id="st-taxid" placeholder="13 หลัก"></div>
+    <div class="form-group"><label class="form-label">เบอร์โทร</label><input class="form-input" id="st-phone" placeholder="08x-xxx-xxxx"></div>
+   </div>
+   <div class="form-group"><label class="form-label">ที่อยู่ <span style="color:var(--text2)">(ใช้ใน 50 ทวิ / ใบสำคัญจ่าย)</span></label><input class="form-input" id="st-addr" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"></div>
    <div class="form-row">
     <div class="form-group"><label class="form-label">ธนาคาร</label><input class="form-input" id="st-bank" placeholder="เช่น กสิกรไทย"></div>
     <div class="form-group"><label class="form-label">เลขบัญชี</label><input class="form-input" id="st-account" placeholder="xxx-x-xxxxx-x"></div>
@@ -21788,6 +21798,16 @@ function renderStaff(){
         eTab.onclick=()=>{activeStaffCat='emp';renderStaff();};
         wrap.insertBefore(eTab, wrap.children[1]||null);
       }
+      // 🌐 แท็บฟรีแลนซ์นอก (ไม่ได้เข้าระบบ · เรากรอกเอง)
+      const _extN=_uniqByPerson(Object.values(data).flat().filter(s=>_active(s)&&s.external), _resolvePerson).length;
+      { // แสดงเสมอ (แม้ยังไม่มีใคร) — กดเข้าไปเพิ่มการ์ดได้เลย
+        const xTab=document.createElement('div');
+        xTab.className='tab'+(activeStaffCat==='ext'?' active':'');
+        xTab.style.color=activeStaffCat==='ext'?'var(--text)':'#94A3B8';
+        xTab.textContent='🌐 ฟรีแลนซ์นอก '+_extN;
+        xTab.onclick=()=>{activeStaffCat='ext';renderStaff();};
+        wrap.appendChild(xTab);
+      }
       // 🚪 แท็บ "ออกจากทีมแล้ว"
       if(leftCount){
         const lTab=document.createElement('div');
@@ -21849,6 +21869,15 @@ function renderStaffGrid(){
       html+='</div>';
     }
     if(activeStaffCat==='emp'){ el.innerHTML=html||'<div style="text-align:center;color:var(--text2);padding:30px">ยังไม่มีพนักงานบริษัท</div>'; return; }
+  }
+  // 🌐 ฟรีแลนซ์นอก — แท็บของตัวเอง (หน้ารวมยังโชว์ในหมวดงานตามปกติ + ป้าย 🌐 นอก)
+  if(activeStaffCat==='ext'){
+    const xs=_uniqByPerson(Object.values(data).flat().filter(s=>s&&s.external&&!_left[s.id]).filter(s=>!q||(s.name||'').toLowerCase().includes(q)||(s.nickname||'').toLowerCase().includes(q)), _resolvePerson);
+    el.innerHTML='<div style="margin-bottom:20px;border-left:4px solid #94A3B8;border-radius:12px;overflow:hidden;background:var(--card)"><div style="padding:12px 18px;background:rgba(148,163,184,.06);font-weight:700;color:#94A3B8">🌐 ฟรีแลนซ์นอก <span style="font-size:12px;font-weight:400;color:var(--text2)">('+xs.length+' คน · ไม่ได้เข้าระบบ เรากรอกข้อมูลเอง)</span></div>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;padding:12px 16px">'+xs.map(s=>teamMemberCardHTML(s,'#94A3B8','admin')).join('')
+      +'<div onclick="openAddStaff(true)" title="เพิ่มการ์ดฟรีแลนซ์นอก" style="min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed rgba(148,163,184,.45);border-radius:11px;color:#94A3B8;cursor:pointer;transition:background .15s" onmouseover="this.style.background=\'rgba(148,163,184,.08)\'" onmouseout="this.style.background=\'\'"><span style="font-size:26px;line-height:1">＋</span><b style="font-size:13px">เพิ่มฟรีแลนซ์นอก</b><span style="font-size:11px;color:var(--text2)">กรอกข้อมูลเอง · ไม่ต้องเข้าระบบ</span></div>'
+      +'</div></div>';
+    return;
   }
   Object.entries(CATS).forEach(([key,cat])=>{
     if(activeStaffCat==='left') return; // แท็บ "ออกทีม" แสดงเฉพาะโซนด้านล่าง
@@ -21978,10 +22007,12 @@ function toggleStaffBody(id){
   const hidden=el.style.display==='none';el.style.display=hidden?'':('none');
   if(arr)arr.textContent=hidden?'▼':'▶';
 }
-function openAddStaff(){
+function openAddStaff(ext){
   editingStaffId=null;editingStaffCat=null;_iwStaffId='';_iaStaffId='';document.getElementById('addstaff-title').textContent='➕ เพิ่มสมาชิกใหม่';const _ws=document.getElementById('st-warn-section');if(_ws)_ws.classList.add('hidden');const _wa=document.getElementById('st-appr-section');if(_wa)_wa.classList.add('hidden');
   const _db=document.getElementById('st-delete-btn'); if(_db) _db.style.display='none';
-  ['st-name','st-nick','st-bank','st-account','st-promptpay','st-email','st-qr-url','st-social','st-demo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['st-name','st-nick','st-bank','st-account','st-promptpay','st-email','st-qr-url','st-social','st-demo','st-taxid','st-phone','st-addr'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  { const x=document.getElementById('st-external'); if(x) x.checked=ext===true; }
+  if(ext===true) document.getElementById('addstaff-title').textContent='🌐 เพิ่มฟรีแลนซ์นอก';
   _previewStQr('');
   document.getElementById('st-gender').selectedIndex=0;
   setStaffCatsChecked(['dubbing']); // default = Dubbing
@@ -22037,6 +22068,9 @@ function openEditStaff(id,cat){
   document.getElementById('st-name').value=s.name||'';document.getElementById('st-nick').value=s.nickname||'';
   document.getElementById('st-bank').value=s.bank||'';document.getElementById('st-account').value=s.account||'';
   document.getElementById('st-promptpay').value=s.promptpay||'';document.getElementById('st-email').value=s.email||'';
+  { const P=Object.assign({}, s.profile||{}, s); const sv=(id,v)=>{ const el=document.getElementById(id); if(el) el.value=v||''; };
+    sv('st-taxid', P.taxId||P.taxid||P.idCard||P.citizenId); sv('st-phone', P.phone||P.tel); sv('st-addr', P.address||[P.addr, P.moo?('หมู่ '+P.moo):'', P.sub, P.dist, P.prov, P.zip].filter(Boolean).join(' '));
+    const x=document.getElementById('st-external'); if(x) x.checked=!!s.external; }
   const qrEl = document.getElementById('st-qr-url'); if(qrEl){ qrEl.value = s.qrUrl || ''; _previewStQr(qrEl.value); }
   // 📱🎬 โซเชียล + ลิงก์เดโม่ — เดโม่โชว์บรรทัดละลิงก์ ถ้าไม่มีลิงก์แต่มีข้อความโน้ตก็เอาโน้ตมาโชว์
   const socEl=document.getElementById('st-social'); if(socEl) socEl.value=s.social||'';
@@ -22123,6 +22157,10 @@ function saveStaff(){
     demoLinks:_demoLinks,
     demoNote:(!_demoLinks.length && _demoRaw)?_demoRaw:'',
     prevEmails:_prevEmails.slice(-5),
+    external:!!document.getElementById('st-external')?.checked,
+    ...(()=>{ const o={}, g=id=>(document.getElementById(id)?.value||'').trim(); const tx=g('st-taxid'), ph=g('st-phone'), ad=g('st-addr');
+      const oldAddr=(_oldRec.address||[_oldRec.addr,_oldRec.moo?('หมู่ '+_oldRec.moo):'',_oldRec.sub,_oldRec.dist,_oldRec.prov,_oldRec.zip].filter(Boolean).join(' '));
+      if(tx||_oldRec.taxId) o.taxId=tx; if(ph||_oldRec.phone) o.phone=ph; if(ad!==oldAddr) o.address=ad; return o; })(),
     manualEditAt:new Date().toISOString(),
     categories:cats};
   // Remove from all categories (editing OR same name to prevent duplicates)
@@ -32182,7 +32220,7 @@ function teamMemberCardHTML(s, col, viewer){
     <div style="display:flex;align-items:center;gap:10px">
       <span style="width:32px;height:32px;border-radius:50%;background:${col}22;color:${col};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;${_avBg(s)}">${esc((s.nickname||s.name||'?')[0])}</span>
       <div style="flex:1;min-width:0">
-        <div style="font-weight:700;color:var(--text);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.nickname||s.name)}${staffRoleEmojiHTML(s.id)}${s.discordId?` <span style="font-size:10px;cursor:default" title="ผูกบัญชี Discord แล้ว: ${esc(s.discordName||s.discordId)}">🔗</span>`:''} <span style="font-size:11px;color:var(--text2);font-weight:400">${esc(s.name||'')}</span>
+        <div style="font-weight:700;color:var(--text);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.nickname||s.name)}${staffRoleEmojiHTML(s.id)}${s.external?' <span title="ฟรีแลนซ์นอก — ไม่ได้เข้าระบบ" style="font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(148,163,184,.15);color:#94A3B8;border:1px solid rgba(148,163,184,.4)">🌐 นอก</span>':''}${s.discordId?` <span style="font-size:10px;cursor:default" title="ผูกบัญชี Discord แล้ว: ${esc(s.discordName||s.discordId)}">🔗</span>`:''} <span style="font-size:11px;color:var(--text2);font-weight:400">${esc(s.name||'')}</span>
           ${staffStatusBadgeHTML(s)}
           ${wc?`<span title="ใบเตือน" style="padding:1px 7px;border-radius:8px;background:rgba(255,64,64,.15);color:#FF6060;font-size:10px;font-weight:700;margin-left:4px">⚠️${wc}</span>`:''}
           ${ac?`<span title="ใบชื่นชม" style="padding:1px 7px;border-radius:8px;background:rgba(255,199,0,.15);color:#FFC700;font-size:10px;font-weight:700;margin-left:4px">⭐${ac}</span>`:''}
@@ -33897,7 +33935,7 @@ const _origSaveStaff = window.saveStaff;
   </div>
 </div>
 
-<script src="scene/nd.js?v=20261210-06"></script><script src="scene/nd-profile.js?v=20261210-06"></script><script src="scene/nd-plan.js?v=20261210-06"></script><script src="scene/nd-cal.js?v=20261210-06"></script><script src="scene/nd-mobile.js?v=20261210-06"></script><script src="scene/nd-register.js?v=20261210-06"></script><script src="scene/nd-work.js?v=20261210-06"></script><script src="scene/nd-docform.js?v=20261210-06"></script><script src="scene/nd-docpdf.js?v=20261210-06"></script><script src="scene/nd-acct.js?v=20261210-06"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
+<script src="scene/nd.js?v=20261212-02"></script><script src="scene/nd-profile.js?v=20261212-02"></script><script src="scene/nd-plan.js?v=20261212-02"></script><script src="scene/nd-cal.js?v=20261212-02"></script><script src="scene/nd-mobile.js?v=20261212-02"></script><script src="scene/nd-register.js?v=20261212-02"></script><script src="scene/nd-work.js?v=20261212-02"></script><script src="scene/nd-docform.js?v=20261212-02"></script><script src="scene/nd-docpdf.js?v=20261212-02"></script><script src="scene/nd-acct.js?v=20261212-02"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
 <script>
 /* ══ 🔄 อัปเดตอัตโนมัติ ══════════════════════════════════════════════
    ปัญหาเดิม: อัปโหลดเว็บใหม่แล้วทีมเปิดแท็บค้างไว้ / เบราว์เซอร์จำไฟล์เก่า (GitHub เก็บแคช ~10 นาที)
@@ -33909,7 +33947,7 @@ const _origSaveStaff = window.saveStaff;
    ═══════════════════════════════════════════════════════════════════ */
 // 📱 PWA: ลงทะเบียน service worker (เปิดครั้งถัดไปเร็วขึ้น + ติดตั้งเป็นแอปได้)
 if('serviceWorker' in navigator && location.protocol!=='file:'){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
-var UPD_BUILD = '20261210-06';
+var UPD_BUILD = '20261212-02';
 (function(){
   if(location.protocol==='file:') return;
   var shown=false, timer=null, left=20;
