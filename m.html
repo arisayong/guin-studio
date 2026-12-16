@@ -118,7 +118,7 @@ function connect(u, db){ if(dead) return;
     }catch(e){ asked=false; console.warn('profile:', e.message); setTimeout(()=>{ if(!real) db.goOffline(), db.goOnline(); },5000); } }); }
 })();
 </script>
-<script src="scene/nd-mobile.js?v=20261217-10"></script>
+<script src="scene/nd-mobile.js?v=20261217-11"></script>
 <script>
 requestAnimationFrame(()=>setTimeout(()=>{ if(currentUser) window.__shown=performance.now(); mBoot(); }));   // วาดปฏิทินก่อน แล้วค่อยต่อ Firebase
 if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

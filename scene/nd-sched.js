@@ -53,7 +53,11 @@ async function load(quiet){ if(!canUse()) return draw(); if(loading) return; loa
   try{ const r=await callAppsScript({action:'schedList'}); shift=r.now-Date.now(); TICK=r.tick; HIST={}; r.hist.forEach(h=>(HIST[h.parent]=HIST[h.parent]||[]).push(h.at)); L=r.posts.map(p=>({...p,days:String(p.days||'').split('').map(Number)})); err=''; }
   catch(e){ const m=String(e&&e.message||e); if(!quiet||!L) err=/ไม่รู้จักคำสั่ง/.test(m)?'บอทใน Cloudflare ยังเป็นโค้ดรุ่นเก่า ต้องวางโค้ดใหม่ก่อน':m; }
   loading=false; draw(); }
-async function loadRef(){ if(REF) return REF; const [c,r]=await Promise.all([callAppsScript({action:'discordChannels'}),callAppsScript({action:'discordRoles'})]);
+// Discord จำกัดการถามรายชื่อเซิร์ฟเวอร์ราววินาทีละครั้ง (ทั้งห้องและยศต้องถามก่อน) → เรียกทีละอย่าง โดนจำกัดก็รอแล้วลองใหม่
+async function ask(action){ for(let i=0;;i++) try{ return await callAppsScript({action}); }catch(e){ if(i>=4||!/ถี่เกินไป/.test(e.message)) throw e; await new Promise(r=>setTimeout(r,1200+i*800)); } }
+let refP=null;
+const loadRef=()=>REF?Promise.resolve(REF):refP||(refP=readRef().finally(()=>{ refP=null; }));
+async function readRef(){ const c=await ask('discordChannels'), r=await ask('discordRoles');
   const tags=r.roles.map(x=>({n:String(x.name).trim(),v:'<@&'+x.id+'>',k:'ยศ'})).filter(t=>t.n), names=new Set(tags.map(t=>t.n)), ids=new Set();
   safe(()=>getAllStaff(),[]).forEach(s=>{ if(!s||!/^\d{15,22}$/.test(s.discordId||'')||ids.has(s.discordId)) return; let n=String(s.nickname||s.name||'').trim(); if(!n) return; if(names.has(n)) n+=' ('+String(s.name||s.discordName||s.discordId.slice(-4)).trim()+')'; if(names.has(n)) return; ids.add(s.discordId); names.add(n); tags.push({n,v:'<@'+s.discordId+'>',k:'คน'}); });
   return REF={rooms:c.channels,tags}; }
@@ -76,7 +80,7 @@ function draw(){ const b=$('sch'); if(!b) return; if(!canUse()){ b.innerHTML='<d
   ${TICK&&!late?`<p class="sch-dim sch-s">บอทตรวจคิวล่าสุด ${hm(TICK)} น. ตรวจทุก 1 นาที · เก็บประวัติ 60 วัน</p>`:''}`; }
 
 /* ── ตั้งใหม่ / แก้ไข ── */
-async function edit(p){ if(busy) return; busy=true; try{ await loadRef(); }catch(e){ toast('โหลดรายชื่อห้องและยศไม่ได้: '+e.message,'error'); return; }finally{ busy=false; }
+async function edit(p){ if(busy) return; busy=true; const nb=$('sch').querySelector('[data-a=new]'); if(!REF&&nb){ nb.disabled=true; nb.textContent='กำลังโหลดรายชื่อห้อง…'; } try{ await loadRef(); }catch(e){ toast('โหลดรายชื่อห้องและยศไม่ได้: '+e.message,'error'); return; }finally{ busy=false; draw(); }
   const tm=at(iso(now()+DAY),'10:00'), R=!!(p&&p.days.length), t=p&&!R?(p.at>now()?p.at:at(iso(now()+DAY),hm(p.at))):tm;
   D={ id:p?p.id:(Date.now().toString(36)+Math.random().toString(36).slice(2,6)).slice(0,12), ver:p?p.ver:0, off:p&&p.st==='off', channel:p?p.channel:'', msg:p?p.msg:'', mode:R?'rep':'one', days:R?[...p.days]:[1], date:iso(t), time:R?p.time:hm(t) }; D.old=JSON.stringify(D);
   const d=$('sch-dlg'), miss=D.channel&&!REF.rooms.some(r=>r.id===D.channel);
