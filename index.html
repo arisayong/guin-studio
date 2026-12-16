@@ -968,7 +968,7 @@ body.sidebar-collapsed .main-content{
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<link rel="stylesheet" href="scene/nd.css?v=20261217-09"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
+<link rel="stylesheet" href="scene/nd.css?v=20261217-10"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
 </head>
 <body>
 
@@ -10672,6 +10672,24 @@ function _autoPaidStep(p, before){
   if(![...now].some(k=>!before.has(k)) || !_isProjectFullyPaid(p)) return null;
   return _autoPaidMark(p);
 }
+// 🔎 อ่าน "ลูกค้าจ่ายแล้ว" กลับจาก Firebase ทีละงาน — กฎฐานข้อมูลไม่ให้อ่าน misc ทั้งก้อน (เดิมอ่านทั้งก้อนแล้วโดนปฏิเสธเงียบ ๆ ยอดรับเงินจึงเป็น 0)
+const _cpW=new Map(); let _cpT=null, _cpErr=false;   // path → {ref, ready}
+function _cpaidWatch(){
+  if(!_fbDatabase || !currentUser || currentUser.role==='staff') return Promise.resolve();
+  getProjects().forEach(p=>{ if(!p||!p.id) return; ['',"date_"].forEach(d=>{
+    const path='misc/cpaid_'+d+p.id, key='client_paid_'+d+p.id; if(_cpW.has(path)) return;
+    const w={ref:_fbDatabase.ref(path)}; _cpW.set(path,w);
+    w.ready=new Promise(res=>w.ref.on('value', sn=>{ const v=sn.val();
+      if(JSON.stringify(v)!==JSON.stringify(ls(key))){
+        if(v==null){ delete _lsMem[key]; localStorage.removeItem('guin3_'+key); } else ls(key,v);
+        clearTimeout(_cpT); _cpT=setTimeout(_refreshMoneyPages,300); }
+      res(); }, e=>{ _cpW.delete(path); res(); if(!currentUser) return; console.warn(path,e&&e.message);
+      if(!_cpErr){ _cpErr=true; toast('⚠️ โหลดสถานะ "ลูกค้าจ่ายแล้ว" ไม่ครบ ยอดเงินอาจไม่ตรง ลองเปิดเว็บใหม่','error'); } }));
+  }); });
+  return Promise.all([..._cpW.values()].map(w=>w.ready));
+}
+function _cpaidOff(){ _cpW.forEach(w=>{ try{ w.ref.off(); }catch(e){} }); _cpW.clear(); _cpErr=false; clearTimeout(_cpT); }
+window.addEventListener('guindatachange', e=>{ if(e.detail&&e.detail.key==='projects_cache') _cpaidWatch(); });   // งานใหม่ → ฟังเพิ่ม
 function _setClientPaid(pid, on, date){
   const up={['misc/cpaid_'+pid]:on?true:null, ['misc/cpaid_date_'+pid]:on?date:null};
   if(on){ ls('client_paid_'+pid,true); ls('client_paid_date_'+pid,date); }
@@ -12007,7 +12025,7 @@ function _wipeLocalData(){
   try{ const ks=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && k.indexOf('guin3_')===0 && !/draft/i.test(k)) ks.push(k); } ks.forEach(k=>localStorage.removeItem(k)); }catch(e){}
   try{ sessionStorage.clear(); }catch(e){}
 }
-function doLogout(){ try{ Object.keys(window._fbFirstVal||{}).forEach(p=>_fbDatabase&&_fbDatabase.ref(p).off()); }catch(e){} window._fbFirstVal={}; _wipeLocalData(); auth.signOut(); currentUser=null; projectsCache=[]; }
+function doLogout(){ _cpaidOff(); try{ Object.keys(window._fbFirstVal||{}).forEach(p=>_fbDatabase&&_fbDatabase.ref(p).off()); }catch(e){} window._fbFirstVal={}; _wipeLocalData(); auth.signOut(); currentUser=null; projectsCache=[]; }
 async function enterApp(){
   try {
   showLoader(true);
@@ -12027,7 +12045,7 @@ async function enterApp(){
     _q(()=>loadCalcDraftsFromFirebase()),
     _q(async()=>{ await loadMgrRequests(); await loadManagerUsers(); await loadMgrSuspended(); await loadTeamLeft(); }),
     ...['tags_master','brief_templates','company_expenses','payroll_profiles','payroll_runs','recruit_rounds','discord_cfg','allocdraft',
-        'announcetpl','wipecode','projposttpl','drivecfg','posttpls','posttplalias','payer_emails','payreqs','doc_company','emp_titles'].map(k=>_q(()=>_first('misc').then(()=>fbLoadKeyed(k)))),   // misc โหลดก้อนเดียว แล้วแต่ละคีย์อ่านจากในเครื่อง
+        'announcetpl','wipecode','projposttpl','drivecfg','posttpls','posttplalias','payer_emails','payreqs','doc_company','emp_titles'].map(k=>_q(()=>fbLoadKeyed(k))),
     _first('staff'), _first('trkCards'), _first('docs'),
   ]);
   console.log('⏱️ โหลดข้อมูลเริ่มต้น', Math.round(performance.now()-_t0)+'ms');
@@ -12059,8 +12077,8 @@ async function enterApp(){
       // MIGRATION: push localStorage data to Firebase if Firebase is empty
       // ⭐ รวม projects ไว้ใน initial load — ป้องกัน race condition
       // ⭐ .catch(()=>null) ให้ path ใดโดน rules กั้นแล้วไม่ทำลาย batch ทั้งก้อน
-      const [snapS, snapT, snapD, snapM, snapP] = await Promise.all([
-        _first('staff'), _first('trkCards'), _first('docs'), _first('misc'), _projFirst(),   // ⚡ ใช้ผลที่โหลดไว้แล้วด้านบน (ไม่โหลดซ้ำ)
+      const [snapS, snapT, snapD, snapP] = await Promise.all([
+        _first('staff'), _first('trkCards'), _first('docs'), _projFirst(),   // ⚡ ใช้ผลที่โหลดไว้แล้วด้านบน (ไม่โหลดซ้ำ)
       ]);
       // ⭐ Load projects เข้า cache ก่อน render page แรก (fix race condition)
       if(snapP && snapP.exists() && currentUser?.role!=='staff'){   // 🔒 สต๊าฟใช้ staffView (เฉพาะงานตัวเอง)
@@ -12122,13 +12140,7 @@ async function enterApp(){
         const localVSeq = ls('voucher_seq');
         if(localVSeq) await _fbDatabase.ref('docs/voucherSeq').set(localVSeq).catch(()=>{});
       }
-      if(snapM && snapM.exists()){
-        // Restore client_paid and slip data
-        Object.entries(snapM.val()||{}).forEach(([k,v])=>{
-          if(k.startsWith('cpaid_')) ls('client_paid_'+k.slice(6), v);
-          if(k.startsWith('slip_')) ls(k.replace(/_/g,'.').replace('slip.','billing_slip_'), v);
-        });
-      }
+      await Promise.race([_cpaidWatch(), new Promise(r=>setTimeout(r,5000))]);   // ยอดเงินหน้าแรกต้องรอสถานะลูกค้าจ่ายก่อน
     } catch(e) { console.warn('Firebase load:', e.message); }
   }
   // Never seed demo in production — only load existing data
@@ -28289,19 +28301,6 @@ function startFirebaseSync() {
       }
     }
   });
-  // Sync misc (client paid, slips)
-  _fbDatabase.ref('misc').on('value', snap => {
-    if(snap.exists()){
-      const d=snap.val();
-      Object.entries(d).forEach(([k,v])=>{
-        // เดิมแปลงชื่อคีย์วันที่รับเงินผิด (cpaid_date_*) · ให้ตรงกับตอนโหลดครั้งแรก
-        const key=k.startsWith('cpaid_') ? 'client_paid_'+k.slice(6) : k.replace(/_/g,'.');
-        ls(key,v);
-      });
-      // อีกเครื่องยกเลิก "ลูกค้าจ่ายแล้ว" → เครื่องนี้ต้องหายด้วย
-      Object.keys(localStorage).filter(k=>k.startsWith('guin3_client_paid_') && !(('cpaid_'+k.slice(18)) in d)).forEach(k=>localStorage.removeItem(k));
-    }
-  });
   // 🎯 กระดานจัดสรรคน — ซิงก์ฉบับร่างการลากชื่อแบบเรียลไทม์ (แอดมิน/เมเนเจอร์เห็นกระดานเดียวกัน)
   _fbDatabase.ref('misc/allocdraft').on('value', snap => {
     try{
@@ -33994,7 +33993,7 @@ const _origSaveStaff = window.saveStaff;
   </div>
 </div>
 
-<script src="scene/nd.js?v=20261217-09"></script><script src="scene/nd-profile.js?v=20261217-09"></script><script src="scene/nd-plan.js?v=20261217-09"></script><script src="scene/nd-cal.js?v=20261217-09"></script><script src="scene/nd-mobile.js?v=20261217-09"></script><script src="scene/nd-register.js?v=20261217-09"></script><script src="scene/nd-work.js?v=20261217-09"></script><script src="scene/nd-docform.js?v=20261217-09"></script><script src="scene/nd-docpdf.js?v=20261217-09"></script><script src="scene/nd-acct.js?v=20261217-09"></script><script src="scene/nd-sched.js?v=20261217-09"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
+<script src="scene/nd.js?v=20261217-10"></script><script src="scene/nd-profile.js?v=20261217-10"></script><script src="scene/nd-plan.js?v=20261217-10"></script><script src="scene/nd-cal.js?v=20261217-10"></script><script src="scene/nd-mobile.js?v=20261217-10"></script><script src="scene/nd-register.js?v=20261217-10"></script><script src="scene/nd-work.js?v=20261217-10"></script><script src="scene/nd-docform.js?v=20261217-10"></script><script src="scene/nd-docpdf.js?v=20261217-10"></script><script src="scene/nd-acct.js?v=20261217-10"></script><script src="scene/nd-sched.js?v=20261217-10"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
 <script>
 /* ══ 🔄 อัปเดตอัตโนมัติ ══════════════════════════════════════════════
    ปัญหาเดิม: อัปโหลดเว็บใหม่แล้วทีมเปิดแท็บค้างไว้ / เบราว์เซอร์จำไฟล์เก่า (GitHub เก็บแคช ~10 นาที)
@@ -34006,7 +34005,7 @@ const _origSaveStaff = window.saveStaff;
    ═══════════════════════════════════════════════════════════════════ */
 // 📱 PWA: ลงทะเบียน service worker (เปิดครั้งถัดไปเร็วขึ้น + ติดตั้งเป็นแอปได้)
 if('serviceWorker' in navigator && location.protocol!=='file:'){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
-var UPD_BUILD = '20261217-09';
+var UPD_BUILD = '20261217-10';
 (function(){
   if(location.protocol==='file:') return;
   var shown=false, timer=null, left=20;
