@@ -2,7 +2,7 @@
    📋 เอกสารฟรีแลนซ์ (สัญญา + NDA · สำเนาบัตร · สำเนาบัญชี) จากฟอร์ม Google
    ─ แอดมิน: ดึงคำตอบจากชีทฟอร์ม (หรืออัปโหลด CSV) → จับคู่ทีมงานด้วยชื่อจริง-นามสกุล (สำรอง: อีเมล)
             → เติมข้อมูลเข้าโปรไฟล์ (เลขบัตร · ที่อยู่ · ชื่ออังกฤษ · ลิงก์เอกสาร) + สรุปใครส่ง/ยังไม่ส่ง
-   ─ ทีมงานที่ยังไม่ส่ง: แถบแดงบนหัวเว็บ พร้อมลิงก์ฟอร์ม (ส่งแล้ว/ยกเว้น = ไม่ขึ้นอะไร)
+   ─ ไม่มีแถบแดงบนหัวเว็บแล้ว (ธ.ค. 2569): แอดมินและทีมงานกดดูเองที่หน้าตั้งค่า
    ข้อมูล: s.docForm = {sent, at, checkedAt, exempt} (สถานะ · ทะเบียนทีม)
            s.docContract / s.docIdCopy / s.docBankCopy (ลิงก์เอกสาร · แยกไป staffPrivate ตามระบบเดิม)
    ══════════════════════════════════════════════════════════════ */
@@ -10,13 +10,13 @@
 const FORM_URL='https://forms.gle/nFFKRsLx7yeRMPrx9';   // ฟอร์มเอกสารของสมาชิกเก่า (Freelance Agreement)
 const REG_URL='https://docs.google.com/forms/d/1h9xZH0D4UavtfTecPLPRJ6r8kbOUFb56xxFsx2twsjA/viewform';   // ฟอร์มสมัครทีมหลัก (สมาชิกใหม่)
 const SHEET_DEF='1ofc8RhVS3zDoI6IczvfhGzlTq2Qp1-Xkhz7i1CICZaw';
-// 🔒 ฟอร์มเก่าปิดรับคำตอบแล้ว → ไม่ขึ้นแถบแดง · ไม่ดึงคำตอบจากฟอร์มนี้อีก (ใช้ฟอร์มสมัครทีมตัวใหม่แทน)
+// 🔒 ฟอร์มเก่าปิดรับคำตอบแล้ว → ไม่ดึงคำตอบจากฟอร์มนี้อีก (ใช้ฟอร์มสมัครทีมตัวใหม่แทน)
 //    แอดมินเช็กกับ Google Form อัตโนมัติ (ทุก 6 ชม.) แล้วเก็บผลที่ public/docform_closed ให้ทุกคนเห็นตรงกัน
 let CLOSED=false;
 async function loadClosed(){ try{ const db=_fbDatabase; if(db){ CLOSED=!!(await db.ref('public/docform_closed').get()).val(); } }catch(e){} }
 async function checkForm(){ if(!isAdm()) return; const k='guin3_df_formchk'; if(Date.now()-(+localStorage.getItem(k)||0)<6*36e5) return;
   try{ const d=await callDrive({action:'formStatus', sheetId:safe(()=>ls('docform_sheet'),'')||SHEET_DEF}); if(!d||!d.ok) return; localStorage.setItem(k, Date.now());
-    const c=d.accepting===false; if(c!==CLOSED){ CLOSED=c; try{ await _fbDatabase.ref('public/docform_closed').set(c?{at:new Date().toISOString()}:null); }catch(e){} banner(); renderStatusBox(); } }catch(e){} }
+    const c=d.accepting===false; if(c!==CLOSED){ CLOSED=c; try{ await _fbDatabase.ref('public/docform_closed').set(c?{at:new Date().toISOString()}:null); }catch(e){} renderStatusBox(); } }catch(e){} }
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe=(f,d)=>{ try{ const v=f(); return v==null?d:v; }catch(e){ return d; } };
 const isAdm=()=>safe(()=>currentUser.role==='admin',false);
@@ -117,7 +117,7 @@ function preview(rows){
     <div style="margin-top:12px"><b style="color:var(--red)">❌ ทีมงานที่ยังไม่ส่ง (${miss.length})</b> <span style="font-size:11.5px;color:var(--text2)">· ไม่รวมคนที่ลาออก · กด "ยกเว้น" สำหรับคนที่ไม่ต้องส่ง (เช่น เจ้าของ)</span>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin-top:6px">${miss.map(p=>`<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--border2);border-radius:8px;font-size:12px"><div style="flex:1;min-width:0"><b>${E(p.s.nickname||'')}</b><div style="color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(fullName(p.s))}</div></div><label style="font-size:11px;white-space:nowrap"><input type="checkbox" class="df-ex" value="${E(p.id)}"> ยกเว้น</label></div>`).join('')}</div></div>
     </div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--border2);flex-wrap:wrap;background:var(--card)"><span id="df-cnt" style="margin-right:auto;font-size:12px;color:var(--text2);align-self:center"></span><button class="btn btn-sm btn-outline" onclick="DOCFORM.copyMissing()">📋 คัดลอกรายชื่อคนที่ยังไม่ส่ง</button><button class="btn btn-sm btn-blue" id="df-save" onclick="DOCFORM.apply()">💾 บันทึกเข้าเว็บ + เปิดแจ้งเตือนคนที่ยังไม่ส่ง</button></div></div>`;
+    <div style="display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--border2);flex-wrap:wrap;background:var(--card)"><span id="df-cnt" style="margin-right:auto;font-size:12px;color:var(--text2);align-self:center"></span><button class="btn btn-sm btn-outline" onclick="DOCFORM.copyMissing()">📋 คัดลอกรายชื่อคนที่ยังไม่ส่ง</button><button class="btn btn-sm btn-blue" id="df-save" onclick="DOCFORM.apply()">💾 บันทึกเข้าเว็บ</button></div></div>`;
   document.getElementById('df-ov')?.remove(); document.body.appendChild(ov);
   LAST.labMap=labMap;
   const chk=inp=>{ const ok=inp.nextElementSibling; const v=inp.value.trim(); if(!ok) return; ok.textContent=!v?'':labMap[v]?'✅ ผูกกับคนนี้':'⚠️ ยังไม่ตรงกับรายชื่อ — เลือกจากรายการที่ขึ้น'; ok.style.color=labMap[v]?'var(--green)':'var(--orange)'; };
@@ -130,7 +130,7 @@ function preview(rows){
 function apply(){
   if(!LAST) return; const ov=document.getElementById('df-ov'); if(!ov) return;
   const btn=ov.querySelector('#df-save'); if(btn){ if(btn.disabled) return; btn.disabled=true; btn.textContent='⏳ กำลังบันทึก…'; }
-  setTimeout(()=>{ try{ applyRun(ov); }catch(e){ console.error('docform apply',e); showLoader(false); if(btn){ btn.disabled=false; btn.textContent='💾 บันทึกเข้าเว็บ + เปิดแจ้งเตือนคนที่ยังไม่ส่ง'; } toast('บันทึกไม่สำเร็จ: '+(e&&e.message||e),'error'); } }, 30);
+  setTimeout(()=>{ try{ applyRun(ov); }catch(e){ console.error('docform apply',e); showLoader(false); if(btn){ btn.disabled=false; btn.textContent='💾 บันทึกเข้าเว็บ'; } toast('บันทึกไม่สำเร็จ: '+(e&&e.message||e),'error'); } }, 30);
 }
 function applyRun(ov){
   const over=!!ov.querySelector('#df-over')?.checked;
@@ -153,8 +153,8 @@ function applyRun(ov){
   Promise.resolve(saveStaffData(d)).catch(e=>toast('บันทึกขึ้นระบบไม่สำเร็จ: '+(e&&e.message||e),'error')).finally(()=>showLoader(false));
   try{ fbSaveKeyed('docform_meta',{at:now}); }catch(e){}
   try{ logAudit('staff.docform','ฟอร์มเอกสาร','นำเข้าเอกสารฟรีแลนซ์ · ส่งแล้ว '+Object.keys(byId).length+' คน'); }catch(e){}
-  toast('💾 บันทึกแล้ว · ส่งแล้ว '+Object.keys(byId).length+' คน · ยังไม่ส่ง '+new Set(LAST.miss.filter(p=>!byId[p.id]&&!ex.has(p.id)).map(p=>p.id)).size+' คน (ขึ้นแถบแดงให้แล้ว)','success');
-  banner(); try{ renderStatusBox(); }catch(e){}
+  toast('💾 บันทึกแล้ว · ส่งแล้ว '+Object.keys(byId).length+' คน · ยังไม่ส่ง '+new Set(LAST.miss.filter(p=>!byId[p.id]&&!ex.has(p.id)).map(p=>p.id)).size+' คน','success');
+  try{ renderStatusBox(); }catch(e){}
 }
 // ชื่อจริงอย่างเดียว (ตัดคำนำหน้า + นามสกุล)
 const firstName=s=>String(s.name||'').trim().replace(TITLE,'').trim().split(/\s+/)[0]||'';
@@ -165,34 +165,30 @@ function copyMissing(){ const ov=document.getElementById('df-ov'); const ex=ov?n
   navigator.clipboard.writeText(t).then(()=>toast('📋 คัดลอกรายชื่อแล้ว','success'),()=>prompt('คัดลอกข้อความนี้',t)); }
 
 /* ── สถานะในหน้าตั้งค่า (แอดมิน) ── */
+let SHOWN=false;   // กดปุ่ม "ดูสถานะ" ก่อนถึงจะแสดง
+async function toggleStatus(){ SHOWN=!SHOWN; if(SHOWN) await loadClosed(); renderStatusBox(); }
 function renderStatusBox(){ const el=document.getElementById('docform-status'); if(!el) return;
+  const b=document.getElementById('docform-btn'); if(b){ b.textContent=SHOWN?'ซ่อนสถานะ':'📋 ดูสถานะ'; b.setAttribute('aria-expanded',SHOWN); }
+  if(!SHOWN){ el.innerHTML=''; return; }
   const P=people().filter(p=>statusOf(p.s)!=='resigned'), sent=P.filter(p=>p.s.docForm&&p.s.docForm.sent), ex=P.filter(p=>p.s.docForm&&p.s.docForm.exempt), miss=P.filter(p=>p.s.docForm&&!p.s.docForm.sent&&!p.s.docForm.exempt), unk=P.filter(p=>!p.s.docForm);
-  if(CLOSED){ el.innerHTML=`<div style="font-size:12.5px;margin-top:6px">🔒 ฟอร์มเอกสารเก่าปิดรับคำตอบแล้ว — ไม่ดึงคำตอบและไม่ขึ้นแถบแดงอีก · ✅ ส่งแล้ว <b>${sent.length}</b> · ❌ ไม่ได้ส่ง ${miss.length}</div>`; return; }
+  if(CLOSED){ el.innerHTML=`<div style="font-size:12.5px;margin-top:6px">🔒 ฟอร์มเอกสารเก่าปิดรับคำตอบแล้ว — ไม่ดึงคำตอบอีก · ✅ ส่งแล้ว <b>${sent.length}</b> · ❌ ไม่ได้ส่ง ${miss.length}</div>`; return; }
   el.innerHTML=`<div style="font-size:12.5px;margin-top:6px">✅ ส่งแล้ว <b>${sent.length}</b> · ❌ ยังไม่ส่ง <b style="color:var(--red)">${miss.length}</b> · ยกเว้น ${ex.length}${unk.length?` · ยังไม่ได้ตรวจ ${unk.length} (คนที่เพิ่มหลังนำเข้าครั้งล่าสุด — กดดึงใหม่)`:''}</div>
     ${miss.length?`<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12.5px">ดูรายชื่อคนที่ยังไม่ส่ง</summary><div style="font-size:12px;margin-top:6px;line-height:1.8">${miss.map(p=>`<span style="display:inline-block;margin:0 6px 4px 0;padding:2px 8px;border-radius:6px;background:rgba(255,64,64,.1)">${E(p.s.nickname||'')} · ${E(fullName(p.s))} <a href="#" style="color:var(--text2)" onclick="event.preventDefault();DOCFORM.exempt('${E(p.id)}')" title="ไม่ต้องส่ง">ยกเว้น</a></span>`).join('')}</div></details>`:''}`; }
-function exempt(id){ if(!confirm('ยกเว้นคนนี้ไม่ต้องส่งเอกสาร?')) return; try{ _updateStaffRecords(id, s=>{ s.docForm={sent:false, exempt:true, checkedAt:new Date().toISOString()}; }); }catch(e){} renderStatusBox(); banner(); }
+function exempt(id){ if(!confirm('ยกเว้นคนนี้ไม่ต้องส่งเอกสาร?')) return; try{ _updateStaffRecords(id, s=>{ s.docForm={sent:false, exempt:true, checkedAt:new Date().toISOString()}; }); }catch(e){} renderStatusBox(); }
 
-/* ── แถบแดงบนหัวเว็บ ── */
-function banner(){
-  const u=safe(()=>currentUser,null); let html='';
-  if(CLOSED){ document.getElementById('df-banner')?.remove(); return; }
-  if(u && u.role!=='admin' && u.staffId){
-    const mine=safe(()=>getAllStaff(),[]).filter(s=>s.id===u.staffId);
-    const need=mine.length && mine.some(s=>s.docForm && s.docForm.sent===false && !s.docForm.exempt) && !mine.some(s=>s.docForm&&(s.docForm.sent||s.docForm.exempt));
-    const viaReg=mine.some(s=>s.regForm), url=viaReg?REG_URL:FORM_URL;   // สมัครผ่านฟอร์มใหม่ → ส่งฟอร์มใหม่อีกครั้งให้ครบ
-    if(need) html=`⚠️ <b>คุณยังไม่ได้ส่งเอกสารสัญญา / สำเนาบัตรประชาชน / สำเนาบัญชี</b> — กรุณาส่งฟอร์มเอกสารที่ <a href="${url}" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline;font-weight:800">${viaReg?'ฟอร์มสมัครทีม (กดที่นี่)':url}</a>`;
-  } else if(u && u.role==='admin' && !sessionStorage.getItem('df_hide')){
-    const P=people().filter(p=>statusOf(p.s)!=='resigned'), n=P.filter(p=>p.s.docForm && !p.s.docForm.sent && !p.s.docForm.exempt).length, ok=P.filter(p=>p.s.docForm && p.s.docForm.sent).length;
-    if(n) html=`⚠️ เอกสารฟรีแลนซ์: ✅ ส่งแล้ว <b>${ok} คน</b> · ❌ ยังไม่ส่ง <b>${n} คน</b> <a href="#" onclick="event.preventDefault();DOCFORM.open()" style="color:#fff;text-decoration:underline;font-weight:800">ดูรายชื่อ / ดึงคำตอบล่าสุด</a> <a href="#" onclick="event.preventDefault();sessionStorage.setItem('df_hide','1');DOCFORM.banner()" style="color:#fff;opacity:.75;margin-left:8px">ซ่อน</a>`;
-  }
-  let b=document.getElementById('df-banner');
-  if(!html){ b?.remove(); return; }
-  if(!b){ b=document.createElement('div'); b.id='df-banner'; b.style.cssText='position:sticky;top:0;z-index:3500;background:#d92b2b;color:#fff;font-family:Kanit;font-size:13.5px;padding:9px 16px;text-align:center;line-height:1.5;box-shadow:0 2px 10px rgba(0,0,0,.35)'; document.body.insertBefore(b, document.body.firstChild); }
-  b.innerHTML=html;
-}
-window.addEventListener('guindatachange', e=>{ if(e.detail&&e.detail.key==='staff_v3') setTimeout(()=>{ banner(); renderStatusBox(); },50); });
-setInterval(()=>{ banner(); renderStatusBox(); }, 60000); setTimeout(async()=>{ await loadClosed(); banner(); renderStatusBox(); checkForm(); }, 3000);
-document.addEventListener('click', e=>{ if(e.target.closest&&e.target.closest('[onclick*="setpane-tools"],[data-pane="tools"]')) setTimeout(renderStatusBox,100); }, true);
+/* ── ทีมงาน: ปุ่มในหน้าตั้งค่า กดแล้วจึงบอกว่าส่งเอกสารครบหรือยัง ── */
+async function mine(btn){ const el=document.getElementById('df-mine'); if(!el) return; if(el.innerHTML){ el.innerHTML=''; btn.textContent='ดูสถานะ'; btn.setAttribute('aria-expanded','false'); return; }
+  btn.disabled=true; await loadClosed(); btn.disabled=false; btn.textContent='ซ่อน'; btn.setAttribute('aria-expanded','true');
+  const me=safe(()=>getAllStaff(),[]).filter(s=>s.id===safe(()=>currentUser.staffId,'')), has=f=>me.some(s=>s.docForm&&f(s.docForm)), viaReg=me.some(s=>s.regForm);   // สมัครผ่านฟอร์มใหม่ → ส่งฟอร์มใหม่อีกครั้งให้ครบ
+  const msg=has(d=>d.sent)?'✅ ได้รับเอกสารของคุณแล้ว':has(d=>d.exempt)?'✅ คุณไม่ต้องส่งเอกสาร':!has(d=>d.sent===false)?'ยังไม่มีผลการตรวจเอกสารของคุณ ถ้าสงสัยสอบถามแอดมินได้'
+    :CLOSED&&!viaReg?'❌ ยังไม่ได้รับเอกสารของคุณ และฟอร์มปิดรับแล้ว กรุณาติดต่อแอดมิน'
+    :`❌ ยังไม่ได้รับเอกสารของคุณ (สัญญา · สำเนาบัตรประชาชน · สำเนาบัญชี) <a class="btn btn-blue btn-sm" style="margin-left:6px" href="${viaReg?REG_URL:FORM_URL}" target="_blank" rel="noopener">เปิดฟอร์มส่งเอกสาร</a>`;
+  el.innerHTML='<div style="padding:4px 14px 14px">'+msg+'</div>'; }
+const mineHTML=()=>safe(()=>currentUser.staffId,'')&&!isAdm()?`<div class="nd-set-card"><div class="nd-set-h">📋 เอกสารของฉัน</div>
+    <div class="nd-set-row"><div><b>สัญญา · สำเนาบัตร · สำเนาบัญชี</b><small>ดูว่าสตูดิโอได้รับเอกสารของคุณแล้วหรือยัง</small></div><button class="btn btn-outline btn-sm" type="button" aria-expanded="false" onclick="DOCFORM.mine(this)">ดูสถานะ</button></div>
+    <div id="df-mine" role="status" style="font-size:13px;line-height:1.8"></div></div>`:'';
+window.addEventListener('guindatachange', e=>{ if(e.detail&&e.detail.key==='staff_v3') setTimeout(renderStatusBox,50); });
+setTimeout(async()=>{ await loadClosed(); checkForm(); }, 3000);
 
-window.DOCFORM={ REG_URL, open:()=>{ const el=document.getElementById('docform-status'); importFromSheet(); }, fromSheet:importFromSheet, fromCSV:importCSV, apply, copyMissing, exempt, banner, renderStatusBox, FORM_URL };
+window.DOCFORM={ REG_URL, toggleStatus, mine, mineHTML, fromSheet:importFromSheet, fromCSV:importCSV, apply, copyMissing, exempt, renderStatusBox, FORM_URL };
 })();

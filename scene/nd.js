@@ -42,6 +42,7 @@ const P = {
   chev:'m7.4 8.6 4.6 4.6 4.6-4.6L18 10l-6 6-6-6z',
   toggle:'M5.6 5.4 7 4l8 8-8 8-1.4-1.4 6.6-6.6zm6 0L13 4l8 8-8 8-1.4-1.4 6.6-6.6z',
   bell:'M12 2a6 6 0 0 1 6 6v4.5l2 3.5H4l2-3.5V8a6 6 0 0 1 6-6zm-2.5 16h5a2.5 2.5 0 0 1-5 0z',
+  clock:'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 4v7l5 3 1-1.7-4-2.4V6z',
   help:'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 14v2h2v-2zm1-10a4 4 0 0 0-4 4h2a2 2 0 1 1 3 1.7c-1.2.7-2 1.5-2 3.3h2c0-1 .4-1.4 1.2-1.9A4 4 0 0 0 12 6z',
 };
 const svg = (k, cls='nd-ic') => `<svg class="${cls}" viewBox="0 0 24 24"><path fill-rule="evenodd" d="${P[k]||P.home}"/></svg>`;
@@ -61,7 +62,7 @@ function buildNav(){
   const a=$('admin-nav'), s=$('staff-nav'), m=$('manager-nav');
   if(!a||!s||!m) return;
   a.innerHTML = item('home','home','หน้าแรก') + item('nd-cal','track','ติดตามงาน',badge('track-badge')) + sec('งาน')
-    + item('availability','queueAvail','ลงคิว') + item('assign','assign','มอบหมายงาน')
+    + item('availability','queueAvail','ลงคิว') + item('nd-sched','clock','ตั้งเวลาโพสต์') + item('assign','assign','มอบหมายงาน')
     + item('nd-plan','plan','วางแผนงาน')
     + item('projects','projects','โปรเจกต์',badge('deadline-badge'))
     + item('calc','calc','คำนวนราคา') + sec('บัญชี')
@@ -72,7 +73,7 @@ function buildNav(){
     + item('confirm-amount','confirm','ยืนยันยอด',badge('ca-badge-staff'))
     + item('nd-docs','docs','เอกสารของฉัน') + `<div class="nd-acct-nav" style="display:none">${item('nd-acct','docs','งานบัญชี')}</div>` + sec('อื่น ๆ') + item('nd-settings','settings','ตั้งค่า');   // 🔔 แจ้งเตือน = ปุ่มกระดิ่งท้ายเมนูอย่างเดียว (มี "ดูทั้งหมด")
   m.innerHTML = item('home','home','หน้าแรก') + item('nd-cal','track','ติดตามงาน') + `<div class="nd-gm-nav" style="display:none">${sec('General Manager')+item('payment','payment','การ์ดลูกค้า')}</div>` + sec('งาน')
-    + item('availability','queueAvail','ลงคิว') + item('assign','assign','มอบหมายงาน')
+    + item('availability','queueAvail','ลงคิว') + item('nd-sched','clock','ตั้งเวลาโพสต์') + item('assign','assign','มอบหมายงาน')
     + item('nd-plan','plan','วางแผนงาน')
     + item('projects','projects','โปรเจกต์') + item('mgr-calc','calc','คำนวนราคา')
     + sec('ของฉัน') + item('confirm-amount','confirm','ยืนยันยอด',badge('ca-badge-mgr'))
@@ -171,9 +172,9 @@ function addPasswordToSettings(){
 function wireFolders(){
   document.addEventListener('mousedown',e=>{ const h=e.target.closest('.nd-grp>.nav-item'); if(h && e.detail===1) h.parentElement._wasOpen=h.parentElement.classList.contains('open'); },true);
   document.addEventListener('dblclick',e=>{ const h=e.target.closest('.nd-grp>.nav-item'); if(!h) return; e.preventDefault();
-    const g=h.parentElement; g.classList.toggle('open', !g._wasOpen); try{ getSelection().removeAllRanges(); }catch(_){} });
+    const g=h.parentElement; g.classList.toggle('open', !g._wasOpen); saveGrp(g); try{ getSelection().removeAllRanges(); }catch(_){} });
   document.addEventListener('click',e=>{ const t=e.target.closest('[data-grp-toggle]'); if(!t) return; e.stopPropagation(); e.preventDefault();
-    const g=t.closest('.nd-grp'); setTimeout(()=>g.classList.toggle('open'),0); },true);
+    const g=t.closest('.nd-grp'); setTimeout(()=>{ g.classList.toggle('open'); saveGrp(g); },0); },true);
   document.querySelectorAll('aside.sidebar, .nd-scroll').forEach(el=>el.addEventListener('scroll',e=>{ if(e.target.scrollLeft) e.target.scrollLeft=0; }));
   // ป้ายชื่อเมนูตอนย่อเมนู
   const tip=document.createElement('div'); tip.className='nd-tip'; document.body.appendChild(tip);
@@ -199,13 +200,21 @@ function watchGrpBadges(){
   document.querySelectorAll('.nd-grp .nd-sub').forEach(sub=>new MutationObserver(run).observe(sub,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class']}));
   run();
 }
+/* 📂 จำโฟลเดอร์เปิด/พับไว้กับบัญชี: users/<uid>/prefs/grp + สำเนาในเครื่องแยกตาม uid (รีเฟรชแล้วไม่กระพริบ) */
+let grpFor='';   // uid ที่โหลดค่าจากบัญชีแล้ว — ก่อนหน้านั้นการกางอัตโนมัติไม่ถือเป็นการตั้งค่า
+const grpKey=uid=>'app_grp_'+uid;
+function saveGrp(g){ const uid=safe(()=>CU().uid,''), db=safe(()=>_fbDatabase,null); if(!uid) return; const k=g.dataset.grp, v=g.classList.contains('open');
+  let o={}; try{ o=JSON.parse(lsGet(grpKey(uid)))||{}; }catch(e){} o[k]=v; lsSet(grpKey(uid),JSON.stringify(o));
+  if(db) db.ref('users/'+uid+'/prefs/grp/'+k).set(v).catch(()=>{}); }
+function applyGrp(o){ document.querySelectorAll('.nd-grp').forEach(g=>g.classList.toggle('open', !!(o&&o[g.dataset.grp]))); }
+function applyGrpLocal(){ const uid=safe(()=>CU().uid,''); if(!uid) return; let o=null; try{ o=JSON.parse(lsGet(grpKey(uid))); }catch(e){} applyGrp(o); }
 /* เปิดหน้าไหน → กางโฟลเดอร์ที่มีหน้านั้น */
 function syncFolders(page){
   document.querySelectorAll('.nd-grp').forEach(g=>{
     const inside=[...g.querySelectorAll('.nd-sub .nav-item')].some(n=>(n.getAttribute('onclick')||'').includes(`'${page}'`));
     const head=(g.firstElementChild.getAttribute('onclick')||'').includes(`'${page}'`);
     g.classList.toggle('nd-in', inside);
-    if(inside||head) g.classList.add('open');
+    if((inside||head) && !g.classList.contains('open')){ g.classList.add('open'); if(grpFor && grpFor===safe(()=>CU().uid,'')) saveGrp(g); }
   });
 }
 
@@ -486,7 +495,7 @@ const lsSet=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
 const curPrefs=()=>({ theme:lsGet(P_THEME)==='light'?'light':'dark', bg:wantVideo()?'video':'image', side:lsGet(P_SIDE)==='1'?'collapsed':'open' });
 let prefsSaveT=null;
 function savePrefsRemote(){ clearTimeout(prefsSaveT); prefsSaveT=setTimeout(()=>{ const cu=CU(); const db=safe(()=>_fbDatabase,null);
-  if(cu&&cu.uid&&db) db.ref('users/'+cu.uid+'/prefs').set({...curPrefs(), at:new Date().toISOString()}).catch(()=>{}); },600); }
+  if(cu&&cu.uid&&db) db.ref('users/'+cu.uid+'/prefs').update({...curPrefs(), at:new Date().toISOString()}).catch(()=>{}); },600); }
 function applyPrefs(p, quiet){
   if(!p) return;
   if(p.theme && p.theme!==curPrefs().theme){ lsSet(P_THEME,p.theme); try{ applyTheme(p.theme); }catch(e){} }
@@ -500,7 +509,9 @@ async function loadPrefsRemote(){ const cu=CU(); const db=safe(()=>_fbDatabase,n
   if(!cu||!cu.uid||!db){ if(++prefsTry<12) setTimeout(loadPrefsRemote,1500); return; }   // รอข้อมูลผู้ใช้โหลดเสร็จ
   if(prefsLoadedFor===cu.uid) return;
   prefsLoadedFor=cu.uid;
-  try{ const sn=await db.ref('users/'+cu.uid+'/prefs').get(); if(sn.exists()) applyPrefs(sn.val(),true); else savePrefsRemote(); }catch(e){} }
+  try{ const sn=await db.ref('users/'+cu.uid+'/prefs').get(); if(safe(()=>CU().uid,'')!==cu.uid) return; const p=sn.val();
+    if(p&&p.grp){ lsSet(grpKey(cu.uid),JSON.stringify(p.grp)); applyGrp(p.grp); }
+    grpFor=cu.uid; if(p&&p.theme) applyPrefs(p,true); else savePrefsRemote(); }catch(e){} }
 window.ndSetPref=function(k,v){
   if(k==='theme'){ try{ setTheme(v); }catch(e){ lsSet(P_THEME,v); } }
   if(k==='bg'){ lsSet(P_BG,v); syncVideo(); try{ toast(v==='video'?'🎬 เปิดวิดีโอพื้นหลังแล้ว':'🖼️ ปิดวิดีโอพื้นหลังแล้ว (ใช้ภาพนิ่งแทน)','info'); }catch(e){} }
@@ -519,7 +530,7 @@ function accountHTML(){
     <div class="nd-set-row"><div><b>รหัสผ่าน</b><small>ระบบเก็บรหัสแบบเข้ารหัส จึงเปิดดูรหัสเดิมไม่ได้ — ถ้าลืม ตั้งรหัสใหม่ได้เลยตอนที่ยังล็อกอินอยู่ (กด 👁️ ดูรหัสที่พิมพ์ได้)</small></div>
       <button class="btn btn-blue btn-sm" type="button" onclick="openChangePasswordDialog()">🔑 ตั้งรหัสผ่านใหม่</button></div></div>`;
 }
-function renderPrefs(){ const a=$('nd-prefs-slot'); if(a) a.innerHTML=prefsHTML(); const b=$('nd-set-body'); if(b) b.innerHTML=prefsHTML()+accountHTML(); }
+function renderPrefs(){ const a=$('nd-prefs-slot'); if(a) a.innerHTML=prefsHTML(); const b=$('nd-set-body'); if(b) b.innerHTML=prefsHTML()+accountHTML()+(window.DOCFORM?DOCFORM.mineHTML():''); }
 function setupPrefs(){
   // หน้าตั้งค่าของสต๊าฟ/เมเนเจอร์ (แอดมินใช้หน้าตั้งค่าเดิม + การ์ดการแสดงผลด้านบน)
   if(!$('page-nd-settings')){ const d=document.createElement('div'); d.id='page-nd-settings'; d.className='page hidden';
@@ -797,7 +808,7 @@ function init(){
   const mo=new MutationObserver(()=>onPageChange());
   document.querySelectorAll('.main-content > .page').forEach(p=>mo.observe(p,{attributes:true,attributeFilter:['class']}));
   // เมนูล่างสร้างตามหน้าที่ตอนเข้าระบบ
-  new MutationObserver(()=>{ if(!$('app-layout').classList.contains('hidden')){ buildBottomBar(); document.body.classList.toggle('nd-is-admin', role()==='admin'); setTimeout(loadPrefsRemote,1500); sceneRole&&sceneRole!==role()&&(sceneRole=''); onPageChange(); } })
+  new MutationObserver(()=>{ if(!$('app-layout').classList.contains('hidden')){ buildBottomBar(); document.body.classList.toggle('nd-is-admin', role()==='admin'); setTimeout(loadPrefsRemote,1500); sceneRole&&sceneRole!==role()&&(sceneRole=''); onPageChange(); applyGrpLocal(); } else { prefsLoadedFor=''; grpFor=''; } })
     .observe($('app-layout'),{attributes:true,attributeFilter:['class']});
   applyTod(); setInterval(applyTod,30000);
   addEventListener('resize',layout);

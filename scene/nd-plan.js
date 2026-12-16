@@ -388,7 +388,7 @@ function applyPlan(f){
         if(rs.length||o.rounds||o.deadline2){ ph[key].rounds=rs; if(rs[0]){ ph[key].deadline2=rs[0].date; if(rs[0].time) ph[key].submitTime2=rs[0].time; else delete ph[key].submitTime2; } else { delete ph[key].deadline2; delete ph[key].submitTime2; } } }
       else if(!r.on) delete ph[key]; });
     f.phases=ph;
-    if(merged.length && !['done','cancelled','inprogress'].includes(f.projStatus)) f.projStatus='inprogress';
+    if(merged.length && !['done','cancelled','inprogress'].includes(f.projStatus) && !(f.projStatus==='paid' && (f.workers||[]).every(w=>!w||w.status==='paid'))) f.projStatus='inprogress';   // งานจ่ายครบแล้ว เปิดดู/บันทึกแผน สถานะไม่ถอยกลับ
   }
   // หัก ณ ที่จ่าย — งานเดิมที่หักแยกตามหน้าที่ไว้ ไม่แตะจนกว่าจะแก้ช่องนี้เอง · งานใหม่ใช้ค่าเริ่มต้น 3%
   if(S.dedT || (S.isNew && S.rolesT) || Array.isArray(f.deductions)){
@@ -1014,7 +1014,7 @@ function projPicker(projs){ const cur=projs.find(p=>p.id===S.id)||S.src;
   const q=pjQ.trim().toLowerCase(), adm=isAdm();
   const hit=p=>!q||[pjLabel(p),pjCode(p),p.name,p.clientCode,adm?p.client:''].some(v=>String(v||'').toLowerCase().includes(q));
   const list=projs.filter(hit).sort((a,b)=>(a.projStatus==='cancelled')-(b.projStatus==='cancelled')||String(b.deadline||'').localeCompare(String(a.deadline||'')));
-  const stLbl=p=>p.projStatus==='cancelled'?'<small class="pl-bad">ยกเลิก</small>':p.projStatus==='done'?'<small class="pl-ok">เสร็จแล้ว</small>':(p.deadline?`<small>🏁 ${fd(dOnly(p.deadline))}</small>`:'');
+  const stLbl=p=>p.projStatus==='cancelled'?'<small class="pl-bad">ยกเลิก</small>':(p.projStatus==='done'||p.projStatus==='paid')?'<small class="pl-ok">เสร็จแล้ว</small>':(p.deadline?`<small>🏁 ${fd(dOnly(p.deadline))}</small>`:'');
   return `<div style="position:relative;width:420px;max-width:100%" onclick="event.stopPropagation()">
     <div class="form-input form-select" style="cursor:pointer;display:flex;align-items:center;gap:8px" onclick="NDP.pjToggle()"><b style="color:var(--accent2)">${esc(pjCode(cur))}</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cur.name&&cur.name!==pjCode(cur)?cur.name:'')}</span></div>
     ${pjOpen?`<div class="pl-dd" style="width:100%;max-height:380px">

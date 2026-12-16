@@ -7,7 +7,15 @@ const CACHE = 'guin-app-v2';
 // เก็บหน้าเว็บแยกตามที่อยู่หน้า (ไม่รวม ?v=) · / กับ /index.html = หน้าเดียวกัน
 const pageKey = u => u.origin + u.pathname.replace(/index\.html$/, '');
 
-self.addEventListener('install', e => { self.skipWaiting(); });
+// หน้าเล็กมือถือ: เก็บไฟล์ที่หน้านั้นใช้ให้ครบก่อน แล้วค่อยสลับเป็นหน้ารุ่นใหม่ (ไม่มีเน็ตก็เปิดได้)
+async function keepLite(res) {
+  const r = res || await fetch('m.html', { cache: 'no-store' });
+  if (!r.ok) return;
+  const cache = await caches.open(CACHE), html = await r.clone().text();
+  for (const u of new Set(html.match(/scene\/[\w-]+\.js\?v=[\w-]+/g) || [])) if (!(await cache.match(u))) await cache.add(u);
+  await cache.put(pageKey(new URL('m.html', self.registration.scope)), r);
+}
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(keepLite().catch(() => {})); });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
@@ -20,7 +28,16 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;                 // Firebase / Google / CDN → ปล่อยผ่าน
+  // ไลบรารี Firebase (ระบุรุ่นในลิงก์ ไฟล์ไม่เปลี่ยน) + ฟอนต์ → เก็บไว้ในเครื่อง
+  if (/^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.(googleapis|gstatic)\.com\/)/.test(req.url)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE), hit = await cache.match(req.url);
+      if (hit) return hit;
+      try { const r = await fetch(req.url, { mode: 'cors', credentials: 'omit' }); if (r.ok) cache.put(req.url, r.clone()); return r; } catch (_) { return fetch(req); }
+    })());
+    return;
+  }
+  if (url.origin !== location.origin) return;                 // ข้อมูล Firebase / Google / CDN อื่น → ปล่อยผ่าน
   if (/version\.json$/.test(url.pathname)) return;             // เช็กเวอร์ชันต้องสดเสมอ
 
   // หน้าเว็บ
@@ -29,7 +46,11 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const key = pageKey(url);
-      const net = fetch(req, { cache: 'no-store' }).then(r => { if (r && r.ok) cache.put(key, r.clone()); return r; });
+      const lite = /\/m\.html$/.test(url.pathname);
+      const net = fetch(req, { cache: 'no-store' }).then(r => {
+        if (r && r.ok) { const c = r.clone(); e.waitUntil((lite ? keepLite(c) : cache.put(key, c).then(() => fresh && keepLite())).catch(() => {})); }
+        return r;
+      });
       if (fresh) { try { return await net; } catch (_) { return (await cache.match(key)) || Response.error(); } }
       const hit = await cache.match(key);
       if (hit) { e.waitUntil(net.catch(() => {})); return hit; }

@@ -5,10 +5,12 @@
    - แอดมิน: ปฏิทิน · โปรเจกต์ · มอบหมาย · เอกสาร (+กระดิ่ง = รออนุมัติ)
    - เมเนเจอร์: ปฏิทิน · โปรเจกต์ (ที่ดูแล) · เงิน · ฉัน
    - ทีมงาน / พนักงานบริษัท: งาน · ปฏิทิน · เงิน · ฉัน (พนักงานบริษัทดูทั้งทีม + เลื่อนวันได้)
+   - ไฟล์นี้ใช้ 2 ที่: เว็บเต็ม (index.html) และหน้าเล็กเปิดเร็ว (m.html · LITE = มีแค่ปฏิทิน แท็บอื่นพาไปเว็บเต็ม)
    - ปฏิทิน: แตะ = เปิดแก้ · กดค้าง 3 วิ = หยิบไปวางวันอื่น (ขยับนิ้วก่อนครบ = ไม่ย้าย)
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
+const LITE=!!window.NDM_LITE;
 const safe=(f,d)=>{ try{ const v=f(); return v==null?d:v; }catch(e){ return d; } };
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const A=s=>encodeURIComponent(String(s??''));   // ใส่ใน onclick="NDM.x('…')" อย่างปลอดภัย
@@ -46,12 +48,12 @@ const S={tab:'', cur:(()=>{ const d=new Date(); d.setDate(1); d.setHours(0,0,0,0
   pf:'all', calMode:'mine', asg:{mgr:''}, docSel:{}, ok:false};
 let ROOT=null, built=false, hold=null, held=false, TT=null;
 const OFFK='guin3_m_off';
-const small=()=>safe(()=>matchMedia('(max-width: 760px)').matches,false)||/[?&]m=1/.test(location.search);
-const off=()=>safe(()=>sessionStorage.getItem(OFFK)==='1',false);
-const ready=()=>!!CU()&&!$('app-splash')&&$('app-layout')&&!$('app-layout').classList.contains('hidden');
+const small=()=>LITE||safe(()=>matchMedia('(max-width: 760px)').matches,false)||/[?&]m=1/.test(location.search);
+const off=()=>!LITE&&safe(()=>sessionStorage.getItem(OFFK)==='1',false);
+const ready=()=>!!CU()&&(LITE||!$('app-splash')&&$('app-layout')&&!$('app-layout').classList.contains('hidden'));
 const tabsOf=()=>isAdm()?[['cal','ปฏิทิน','cal'],['proj','โปรเจกต์','folder'],['assign','มอบหมาย','users'],['doc','เอกสาร','doc']]
   :isMgr()?[['cal','ปฏิทิน','cal'],['proj','โปรเจกต์','folder'],['money','เงิน','money'],['me','ฉัน','me']]
-  :[['jobs','งาน','job'],['cal','ปฏิทิน','cal'],['money','เงิน','money'],['me','ฉัน','me']];
+  :[['cal','ปฏิทิน','cal'],['jobs','งาน','job'],['money','เงิน','money'],['me','ฉัน','me']];
 
 /* ── ไอคอน (เส้น) ── */
 const IC={cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -95,25 +97,29 @@ html.ndm-wait #app-layout,html.ndm-wait .main-content{visibility:hidden}
 #ndm .m-row{display:flex;align-items:center;gap:8px;min-width:0}
 #ndm .m-ell{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ปฏิทินเดือน */
-#ndm .m-mon{display:flex;align-items:center;gap:4px}
-#ndm .m-mon b{font-size:20px;flex:0 1 auto;text-align:center;min-width:110px;white-space:nowrap}
-#ndm .m-mon>button:not(.m-flt){width:44px;height:44px;flex-shrink:0;border:0;background:transparent;color:#9fb0c6;font-size:24px}
-#ndm .m-flt{margin-left:auto;flex-shrink:0;height:38px;padding:0 10px;border:1px solid #2a3d5c;border-radius:10px;background:transparent;font-size:12.5px;color:#c9d6e8;display:flex;align-items:center;gap:4px;white-space:nowrap}
+#ndm .m-top{flex-shrink:0;padding:calc(8px + env(safe-area-inset-top)) 12px 0}#ndm .m-mon{display:flex;align-items:center;gap:4px}
+#ndm .m-mon b{font-size:20px;flex:1 1 auto;text-align:left;white-space:nowrap}
+#ndm .m-mon>button:not(.m-flt){width:40px;height:44px;flex-shrink:0;border:0;background:transparent;color:#9fb0c6;font-size:24px}
+#ndm .m-flt{flex-shrink:0;height:38px;padding:0 10px;border:1px solid #2a3d5c;border-radius:10px;background:transparent;font-size:12.5px;color:#c9d6e8;display:flex;align-items:center;gap:4px;white-space:nowrap}
 #ndm .m-flt .m-badge{position:static;margin-left:2px}
 #ndm .m-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12.5px;color:#9fb0c6;border-bottom:2px solid #2a3547;padding-bottom:5px;margin:0 -8px}
-#ndm .m-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:28px 20px 20px 20px 14px;row-gap:2px;border-bottom:1px solid #222c3b;padding-top:3px;margin:0 -8px}
-#ndm .m-dc{grid-row:1/span 5;margin:0 1px;border-radius:9px;border:2px solid transparent;background:transparent;padding:2px 0 0;display:flex;flex-direction:column;align-items:center}
+#ndm .m-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px;border-bottom:1px solid #222c3b;padding-top:2px;margin:0 -8px}
+#ndm .m-dc{grid-row:1/-1;margin:0 1px;border-radius:9px;border:2px solid transparent;background:transparent;padding:2px 0 0;display:flex;flex-direction:column;align-items:center}
 #ndm .m-dc.sel{border-color:#3b82f6}
 #ndm .m-dn{min-width:25px;height:23px;line-height:23px;border-radius:7px;font-size:14.5px;font-weight:600}
 #ndm .m-dc.today .m-dn{background:#1e6fff;color:#fff}#ndm .m-dc.out .m-dn{color:#4a5568}#ndm .m-dc.sun .m-dn{color:#ff6b6b}
-#ndm .m-more{grid-row:5;font-size:10px;color:#9fb0c6;text-align:center;z-index:1;pointer-events:none}
-#ndm .m-bar{margin:0 2px;height:20px;border-radius:4px;border:0;color:#1d2733;font-size:11px;font-weight:600;padding:0 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1;
+#ndm .m-more{font-size:10px;color:#9fb0c6;text-align:center;z-index:1;pointer-events:none}
+#ndm .m-bar{margin:0 2px;height:18px;border-radius:4px;border:0;color:#1d2733;font-size:11px;font-weight:600;padding:0 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y}
 #ndm .m-bar.done{opacity:.45;text-decoration:line-through}
 #ndm .m-bar.hold{box-shadow:0 0 0 3px rgba(30,140,255,.85)}
 #ndm .m-bar.mv{outline:2px dashed #fff;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-#ndm .m-addbar{flex-shrink:0;display:flex;align-items:center;gap:12px;padding:8px 14px}
-#ndm .m-pill{flex:1;height:48px;border-radius:24px;border:1.5px solid #3a4a62;background:#121b2b;color:#8193ab;font-size:15px;text-align:left;padding:0 18px}
+#ndm .m-st{flex:1;min-width:0;display:flex;align-items:center;gap:7px;min-height:38px;border:0;background:transparent;font-size:12px;color:#9fb0c6;text-align:left;padding:0 4px}
+#ndm .m-st i{width:8px;height:8px;border-radius:4px;background:#1fae7f;flex-shrink:0}#ndm .m-st.sync i{background:#4fb3ff}#ndm .m-st.off{color:#ffc56b}#ndm .m-st.off i{background:#ffb13d}
+#ndm .m-day{padding:10px 14px 84px;gap:7px;background:#0d1729;border-top:1px solid #1a2840}
+#ndm .m-ev{width:100%;flex-shrink:0;display:flex;gap:10px;align-items:center;min-height:52px;background:#111d31;border:1px solid #1d2c44;border-radius:12px;padding:6px 10px;text-align:left;font-size:14px}
+#ndm .m-ev time{width:46px;flex-shrink:0;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}#ndm .m-ev i{width:4px;align-self:stretch;border-radius:2px;flex-shrink:0}#ndm .m-ev>span{min-width:0;overflow-wrap:anywhere}#ndm .m-ev small{display:block;font-size:12px;color:#9fb0c6}
+#ndm .m-fab{position:absolute;right:16px;bottom:14px;z-index:3}
 #ndm .m-fab{width:54px;height:54px;border-radius:27px;border:0;background:#1e8cff;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(30,140,255,.35)}
 #ndm .m-mvbar{flex-shrink:0;margin:6px 14px 0;padding:10px 12px;border-radius:12px;background:#0f2e4d;border:1px solid #1e8cff;display:flex;align-items:center;gap:10px;font-size:13.5px}
 /* แผ่นเลื่อนขึ้น */
@@ -229,23 +235,28 @@ function tabsHTML(){ const conf=myConfirms().length;
 function calHTML(){
   const mine=!(isAdm()||(isEmp()&&S.calMode==='team')||isMgr()), items=calItems(mine&&!isMgr());
   const y=S.cur.getFullYear(), m=S.cur.getMonth(), first=new Date(y,m,1), start=addD(first,-first.getDay()), rows=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7), t=TODAY();
-  let h=`${isEmp()&&!isAdm()&&!isMgr()?`<div class="m-seg">${[['mine','ของฉัน'],['team','ทั้งทีม']].map(([k,l])=>`<button class="${S.calMode===k?'on':''}" onclick="NDM.set('calMode','${k}')">${l}</button>`).join('')}</div>`:''}
-    <div class="m-mon"><button aria-label="เดือนก่อน" onclick="NDM.mon(-1)">‹</button><b onclick="NDM.today()">${TM[m]} ${y+543}</b><button aria-label="เดือนถัดไป" onclick="NDM.mon(1)">›</button>
-      <button class="m-flt" aria-label="เลือกหมวดหมู่ที่จะดู" onclick="NDM.filt()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg>หมวดหมู่${filtOff()?` <span class="m-badge">${filtOff()}</span>`:''}</button></div>
-    <div><div class="m-dow">${WD.map((w,i)=>`<span style="${i===0?'color:#ff6b6b':''}">${w}.</span>`).join('')}</div>`;
+  // จำนวนแถบต่อวันตามความสูงจอ ให้เหลือที่พอสำหรับคิวของวันด้านล่าง
+  const n=Math.max(1,Math.min(3,Math.floor(((innerHeight-370)/rows-45)/20))), bell=isAdm()?approvals().length:myConfirms().length;
+  let h=`<div class="m-top"><div class="m-mon"><button aria-label="เดือนก่อน" onclick="NDM.mon(-1)">‹</button><button aria-label="เดือนถัดไป" onclick="NDM.mon(1)">›</button><b>${TM[m]} ${y+543}</b>
+      <button class="m-flt" onclick="NDM.today()">วันนี้</button><button class="m-flt" onclick="NDM.menu()">เมนู</button></div>
+    <div class="m-row"><button class="m-st" id="ndm-st" onclick="NDM.sync()">${stHTML()}</button>
+      <button class="m-flt" aria-label="เลือกหมวดหมู่ที่จะดู" onclick="NDM.filt()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg>หมวดหมู่${filtOff()?` <span class="m-badge">${filtOff()}</span>`:''}</button>
+      <button class="m-ib" style="width:42px;height:38px" aria-label="แจ้งเตือน${bell?' '+bell+' เรื่อง':''}" onclick="NDM.bell()">${ic('bell',18)}${bell?`<span class="m-badge" style="top:-5px;right:-5px">${bell}</span>`:''}</button></div>
+    ${isEmp()&&!isAdm()&&!isMgr()?`<div class="m-seg" style="margin:6px 0">${[['mine','ของฉัน'],['team','ทั้งทีม']].map(([k,l])=>`<button style="height:32px" class="${S.calMode===k?'on':''}" onclick="NDM.set('calMode','${k}')">${l}</button>`).join('')}</div>`:''}
+    <div class="m-dow" style="margin-top:4px">${WD.map((w,i)=>`<span style="${i===0?'color:#ff6b6b':''}">${w}.</span>`).join('')}</div>`;
   for(let r=0;r<rows;r++){ const ws=addD(start,r*7), wsY=ymd(ws), weY=ymd(addD(ws,6));
     let cells='', bars='', more={};
     for(let i=0;i<7;i++){ const d=addD(ws,i), k=ymd(d), out=d.getMonth()!==m;
       cells+=`<button class="m-dc ${k===t?'today':''} ${S.day===k?'sel':''} ${out?'out':''} ${i===0?'sun':''}" style="grid-column:${i+1}" aria-label="${d.getDate()} ${TM[d.getMonth()]}" onclick="NDM.day('${k}')"><span class="m-dn">${d.getDate()}</span></button>`; }
-    const lanes=[[],[],[]];
+    const lanes=Array.from({length:n},()=>[]);
     items.filter(e=>e.s<=weY&&e.e>=wsY).sort((a,b)=>a.s.localeCompare(b.s)||dd(b.s,b.e)-dd(a.s,a.e)).forEach(e=>{
       const a=e.s<wsY?wsY:e.s, b=e.e>weY?weY:e.e, ca=dd(wsY,a), cb=dd(wsY,b), L=lanes.findIndex(l=>l.every(([x,y])=>cb<x||ca>y));
       if(L<0){ for(let c=ca;c<=cb;c++) more[c]=(more[c]||0)+1; return; } lanes[L].push([ca,cb]);
       const mv=S.moving&&S.moving.key===e.key;
       bars+=`<button class="m-bar ${e.done?'done':''} ${mv?'mv':''}" data-key="${E(e.key)}" style="grid-column:${ca+1}/span ${cb-ca+1};grid-row:${L+2};background:${e.color};color:${tcOf(e.color)}">${mv?'✥ ':''}${e.time&&e.ev?E(e.time)+' ':''}${e.code?E(e.code)+' ':''}${E(e.ph)}${e.who?'·'+E(e.who):''}</button>`; });
-    Object.keys(more).forEach(c=>{ bars+=`<span class="m-more" style="grid-column:${+c+1}">+${more[c]}</span>`; });
-    h+=`<div class="m-wk" style="height:${28+20*3+14+12}px">${cells}${bars}</div>`; }
-  return h+'</div>'; }
+    Object.keys(more).forEach(c=>{ bars+=`<span class="m-more" style="grid-column:${+c+1};grid-row:${n+2}">+${more[c]}</span>`; });
+    h+=`<div class="m-wk" style="grid-template-rows:25px repeat(${n},18px) 12px">${cells}${bars}</div>`; }
+  return h+'</div>'+dayHTML(items); }
 const tcOf=hex=>{ const h=String(hex||'').replace('#',''); if(h.length<6) return '#1d2733'; const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255); return (0.2126*r+0.7152*g+0.0722*b)>0.55?'#1d2733':'#fff'; };
 // นับหมวดที่ปิดอยู่ (โชว์เลขบนปุ่ม "หมวดหมู่")
 function filtOff(){ const L=FL(); let n=0; ['teamOn','all','events','me','todo','mEnd'].forEach(k=>{ if(L[k]===false) n++; }); n+=Object.values(L.tt||{}).filter(v=>v===false).length+Object.values(L.tags||{}).filter(v=>v===false).length; return n; }
@@ -263,6 +274,21 @@ function sheetFilt(){ const L=FL(), row=(k,t,c)=>`<button class="m-li" onclick="
 // แผ่นแก้นัด/อีเวนต์
 function evRaw(key){ const k=key.slice(0,2), id=key.slice(2); return k==='t:'?{sc:'team', raw:(CAL.team||{})[id]}:k==='m:'?{sc:'mine', raw:(CAL.mine||{})[id]}:null; }
 function canEv(sc,raw){ if(sc==='mine') return true; const uid=safe(()=>CU().uid,''); return isAdm()||!raw.by||raw.by===uid; }
+// สถานะข้อมูล (เฉพาะหน้าเล็ก · m.html เป็นคนบอก)
+function stHTML(){ if(!LITE) return ''; const [c,t]=window.mStatus(); const el=$('ndm-st'); if(el) el.className='m-st '+c; return `<i></i><span>${E(t)}</span>`; }
+// คิวของวัน ใต้ปฏิทิน (เรียงตามเวลา)
+function dayHTML(items){ const L=items.filter(e=>e.ev!=='todo'&&e.s<=S.day&&e.e>=S.day).sort((a,b)=>(a.time||'').localeCompare(b.time||'')), tdo=todoList()||[];
+  return `<div class="m-body m-day"><div class="m-h2">${S.day===TODAY()?'วันนี้ · ':''}${thDW(S.day)}</div>
+    ${L.map(e=>{ const r=(evRaw(e.key)||{}).raw||{}; return `<button class="m-ev" onclick="NDM.openPh('${A(e.key)}')"><time>${E(e.time||'ทั้งวัน')}</time><i style="background:${e.color}"></i><span style="${e.done?'opacity:.5;text-decoration:line-through':''}">${e.code?E(e.code)+' · ':''}${E(e.ph)}<small>${[r.endTime?'ถึง '+E(r.endTime):'',E(e.who),e.s!==e.e?thD(e.s)+' ถึง '+thD(e.e):'',e.ev==='team'?'ปฏิทินทีม':''].filter(Boolean).join(' · ')}</small></span></button>`; }).join('')||'<div class="m-mut">ไม่มีนัดวันนี้</div>'}
+    ${tdo.length?`<div class="m-h2" style="font-size:14px;margin-top:4px">To-do ของฉัน</div>`+tdo.map(t=>`<button class="m-ev" aria-pressed="${!!t.done}" onclick="NDM.todoTog('${A(t.id)}')"><span style="width:22px;height:22px;border-radius:7px;border:2px solid ${t.done?'#1fae7f':'#4a5d7a'};background:${t.done?'#1fae7f':'transparent'};flex-shrink:0"></span><span style="${t.done?'text-decoration:line-through;opacity:.5':''}">${E(t.text)}</span></button>`).join(''):''}</div>`; }
+// แผ่นเพิ่มนัด / To-do
+function sheetNew(){ const d=S.sheet.dr, f=(k,l,t)=>`<label class="m-lbl">${l}<input type="${t}" class="m-in" value="${E(d[k])}" onchange="NDM.nv('${k}',this.value)"></label>`;
+  return `<div class="m-h2" style="font-size:18px">เพิ่มนัด</div>${todoList()!==null?`<div class="m-seg">${[[0,'นัด'],[1,'To-do']].map(([v,l])=>`<button class="${+d.todo===v?'on':''}" onclick="NDM.nv('todo',${v},1)">${l}</button>`).join('')}</div>`:''}
+    <label class="m-lbl">ชื่อ<input id="ndm-new" class="m-in" value="${E(d.title)}" enterkeyhint="done" oninput="NDM.nv('title',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();NDM.addSave()}"></label>
+    ${d.todo?f('s','วันที่','date'):`<div class="m-grid2">${f('s','วันเริ่ม','date')}${f('e','ถึงวันที่','date')}${f('time','เวลาเริ่ม','time')}${f('endTime','ถึงเวลา','time')}</div>
+    ${canSeeTeam()?`<label style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px"><input type="checkbox" style="width:20px;height:20px" ${d.team?'checked':''} onchange="NDM.nv('team',this.checked)"> ลงปฏิทินทีม (ทุกคนเห็น)</label>`:''}`}
+    <button class="m-btn m-pri" style="height:52px;font-size:16px" ${S.sheet.busy?'disabled':''} onclick="NDM.addSave()">${S.sheet.busy?'กำลังบันทึก…':'บันทึก'}</button>`; }
+function sheetMenu(){ const u=CU()||{}; return `<div class="m-h2" style="font-size:18px">${E(u.nickname||u.name||'เมนู')}</div><button class="m-btn" style="height:50px" onclick="NDM.offMode()">เปิดเว็บเต็ม (เหมือนในคอม)</button><button class="m-btn" style="height:50px;color:#ff9aa6;border-color:#5a2a33" onclick="NDM.logout()">ออกจากระบบ</button>`; }
 function sheetEv(){ const f=evRaw(S.sheet.key); if(!f||!f.raw) return '<div class="m-mut">ไม่พบรายการ</div>'; const {sc,raw}=f, d=S.sheet.dr, ok=canEv(sc,raw), T=TG(sc==='team'?'team':'me'), cur=sc==='team'?d.cat:d.tag;
   return `<div class="m-mut">${sc==='team'?'🏢 ปฏิทินทีม':'🙋 ปฏิทินของฉัน'}${raw.byName?' · โดย '+E(raw.byName):''}</div>
     <input class="m-in" style="font-size:17px;font-weight:600" value="${E(d.title)}" ${ok?'':'disabled'} oninput="NDM.ev('title',this.value,1)">
@@ -273,19 +299,6 @@ function sheetEv(){ const f=evRaw(S.sheet.key); if(!f||!f.raw) return '<div clas
     ${ok?`<div class="m-lbl">สี (ปกติ = ตามหมวดหมู่)${swHTML(d.color,'NDM.evc')}</div>`:''}
     <label class="m-lbl">รายละเอียด<textarea class="m-in" rows="3" ${ok?'':'disabled'} oninput="NDM.ev('note',this.value,1)">${E(d.note)}</textarea></label>
     ${ok?`<button class="m-btn m-pri" style="height:52px;font-size:16px" onclick="NDM.evSave()">บันทึก</button><button class="m-btn" style="color:#ff9aa6;border-color:#5a2a33" onclick="NDM.evDel()">ลบรายการนี้</button>`:'<div class="m-mut" style="text-align:center">แก้ได้เฉพาะคนสร้างและแอดมิน</div>'}`; }
-function dayItems(){ const mine=!(isAdm()||(isEmp()&&S.calMode==='team')||isMgr()); return calItems(mine&&!isMgr()).filter(e=>e.s<=S.day&&e.e>=S.day); }
-
-/* ── แผ่นงานของวัน + แผ่นแก้หน้าที่ ── */
-function sheetDay(){ const L=dayItems(), tdo=todoList();
-  return `<div class="m-h2">${S.day===TODAY()?'วันนี้ · ':''}${thDW(S.day)}</div>
-    ${L.map(e=>`<button class="m-li" style="background:#0d1729;border-radius:12px;border:0" onclick="NDM.openPh('${A(e.key)}')"><span style="width:5px;align-self:stretch;border-radius:3px;background:${e.color};flex-shrink:0"></span>
-      <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:500">${E(e.code)} · ${E(e.ph)}</div><div class="m-mut">${E(e.who||'—')}${e.time?' · ส่ง '+E(e.time):''} · ${thD(e.s)}${e.e!==e.s?'–'+thD(e.e):''}</div></div><span style="font-size:12px;color:#6cc0ff">แก้</span></button>`).join('')||'<div class="m-mut" style="text-align:center;padding:8px">ยังไม่มีงานวันนี้</div>'}
-    <div class="m-h2" style="font-size:14px;margin-top:4px">เพิ่มในวันนี้</div>
-    <input id="ndm-todo" class="m-in" placeholder="พิมพ์ชื่อนัด / งาน / To-do" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();NDM.evAdd()}">
-    ${canSeeTeam()?`<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#c9d6e8"><input id="ndm-add-team" type="checkbox" style="width:20px;height:20px"> 📢 ลงปฏิทินทีม (ทุกคนเห็น)</label>`:''}
-    <div class="m-grid2"><button class="m-btn m-pri" onclick="NDM.evAdd()">＋ เพิ่มนัด</button>${tdo!==null?'<button class="m-btn" onclick="NDM.todoAdd()">＋ To-do</button>':''}</div>
-    ${tdo!==null?`${tdo.length?'<div class="m-h2" style="font-size:14px">To-do ของฉัน</div>':''}
-    ${tdo.map(t=>`<button class="m-li" onclick="NDM.todoTog('${A(t.id)}')"><span style="width:22px;height:22px;border-radius:7px;border:2px solid ${t.done?'#1fae7f':'#4a5d7a'};background:${t.done?'#1fae7f':'transparent'};flex-shrink:0"></span><span style="font-size:14px;${t.done?'text-decoration:line-through;opacity:.5':''}">${E(t.text)}</span></button>`).join('')}`:''}`; }
 function findItem(key){ const [pid,k]=String(key).split('|'), p=projs().find(x=>x.id===pid); return p?{p,k}:null; }
 function sheetPh(){ const f=findItem(S.sheet.key); if(!f) return '<div class="m-mut">ไม่พบงาน</div>'; const {p,k}=f, dr=S.sheet.dr;
   const ro=!canDates(); const isEnd=k==='end', P=PHK(k);
@@ -447,26 +460,26 @@ function meHTML(){ const u=CU()||{}, s=safe(()=>getStaffById(u.staffId),null)||{
 
 /* ── To-do ส่วนตัว (เก็บที่เดียวกับปฏิทินบนคอม privcal/<uid>/todos) ── */
 let TODO=null, todoOn=false;
-function todoList(){ if(!(isAdm()||isMgr()||isEmp())) return null; if(!todoOn){ todoOn=true; const db=DB(), uid=safe(()=>CU().uid,''); if(db&&uid) db.ref('privcal/'+uid+'/todos').on('value',sn=>{ TODO=sn.val()||{}; if(S.sheet&&S.sheet.type==='day') renderSheet(); else soft(); }); }
+function todoList(){ if(!(isAdm()||isMgr()||isEmp())) return null; if(!todoOn){ todoOn=true; const db=DB(), uid=safe(()=>CU().uid,''); if(db&&uid) db.ref('privcal/'+uid+'/todos').on('value',sn=>{ TODO=sn.val()||{}; soft(); }); }
   return Object.values(TODO||{}).filter(t=>t&&(!t.due||t.due===S.day||!t.done)).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||String(a.at||'').localeCompare(String(b.at||''))).slice(0,20); }
 
 /* ════════ วาดหน้า ════════ */
 function body(){ switch(S.tab){
-  case 'cal': return calHTML(); case 'proj': return projHTML(); case 'assign': return assignHTML(); case 'doc': return docHTML(); case 'approve': return approveHTML();
+  case 'proj': return projHTML(); case 'assign': return assignHTML(); case 'doc': return docHTML(); case 'approve': return approveHTML();
   case 'jobs': return jobsHTML(); case 'money': return moneyHTML(); case 'me': return meHTML(); default: return ''; } }
 function render(){ if(!ROOT) return; const keep=ROOT.querySelector('.m-body'), st=keep?keep.scrollTop:0;
-  ROOT.innerHTML=hdr()+(S.moving?`<div class="m-mvbar"><span style="flex:1">กำลังย้าย <b>${E(S.moving.label)}</b> · แตะวันที่จะให้ส่ง</span><button class="m-btn" style="height:34px;padding:0 12px" onclick="NDM.stopMv()">ยกเลิก</button></div>`:'')
-    +`<div class="m-body">${body()}</div>`
-    +(S.tab==='cal'?`<div class="m-addbar"><button class="m-pill" onclick="NDM.openDay()">งานวันที่ ${thD(S.day)}${(isAdm()||isMgr()||isEmp())?' · เพิ่ม To-do':''}</button><button class="m-fab" aria-label="ดูงานของวัน" onclick="NDM.openDay()">${ic('plus',26)}</button></div>`:'')
+  const cal=S.tab==='cal';
+  ROOT.innerHTML=(cal?'':hdr())+(S.moving?`<div class="m-mvbar" style="${cal?'margin-top:calc(6px + env(safe-area-inset-top))':''}"><span style="flex:1">กำลังย้าย <b>${E(S.moving.label)}</b> · แตะวันที่จะให้ส่ง</span><button class="m-btn" style="height:34px;padding:0 12px" onclick="NDM.stopMv()">ยกเลิก</button></div>`:'')
+    +(cal?calHTML()+`<div style="position:relative;height:0;flex-shrink:0"><button class="m-fab" aria-label="เพิ่มนัด" onclick="NDM.add()">${ic('plus',26)}</button></div>`:`<div class="m-body">${body()}</div>`)
     +tabsHTML()+'<div id="ndm-sheet"></div>';
   const nb=ROOT.querySelector('.m-body'); if(nb&&S.keepScroll!==false) nb.scrollTop=st; S.keepScroll=true; renderSheet(); }
 function renderSheet(){ const h=$('ndm-sheet'); if(!h) return; const sh=S.sheet; if(!sh){ h.innerHTML=''; return; }
-  const inner=sh.type==='filt'?sheetFilt():sh.type==='ev'?sheetEv():sh.type==='day'?sheetDay():sh.type==='ph'?sheetPh():sh.type==='proj'?sheetProj():sh.type==='doc'?sheetDoc():sh.type==='job'?sheetJob():sh.type==='rej'?sheetRej():'';
+  const inner=sh.type==='filt'?sheetFilt():sh.type==='ev'?sheetEv():sh.type==='new'?sheetNew():sh.type==='menu'?sheetMenu():sh.type==='ph'?sheetPh():sh.type==='proj'?sheetProj():sh.type==='doc'?sheetDoc():sh.type==='job'?sheetJob():sh.type==='rej'?sheetRej():'';
   const b=h.querySelector('.m-shb'), st=b?b.scrollTop:0;
   h.innerHTML=`<div class="m-sh"><button class="m-shx" aria-label="ปิด" onclick="NDM.close()"></button><div class="m-shb"><div class="m-grip"></div>${inner}</div></div>`;
   const nb=h.querySelector('.m-shb'); if(nb) nb.scrollTop=st; }
 // เลี่ยงวาดใหม่ตอนกำลังพิมพ์ในช่อง (ข้อมูลเปลี่ยนจากเครื่องอื่น)
-let RT=null; function soft(){ clearTimeout(RT); RT=setTimeout(()=>{ if(!ROOT||ROOT.style.display==='none') return; const a=document.activeElement; if(a&&ROOT.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)) return soft(); if(S.sheet&&S.sheet.type!=='day') return; render(); },400); }
+let RT=null; function soft(){ clearTimeout(RT); RT=setTimeout(()=>{ if(!ROOT||ROOT.style.display==='none') return; const a=document.activeElement; if(a&&ROOT.contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)) return soft(); if(S.sheet||S.moving) return; render(); },400); }
 
 /* ── กดค้าง 3 วิ เพื่อย้าย (เฉพาะแถบหน้าที่) ── */
 function bindHold(){ if(!ROOT) return;
@@ -485,12 +498,13 @@ function bindHold(){ if(!ROOT) return;
 
 /* ════════ คำสั่ง ════════ */
 const NDM=window.NDM={
-  render, go(t){ S.tab=t; S.sheet=null; S.moving=null; S.keepScroll=false; render(); }, set(k,v){ S[k]=v; render(); },
+  render, go(t){ if(LITE&&t!=='cal'){ window.mOpen('tab='+t); return; } S.tab=t; S.sheet=null; S.moving=null; S.keepScroll=false; render(); }, set(k,v){ S[k]=v; render(); },
   bell(){ if(isAdm()) NDM.go('approve'); else NDM.go('money'); },
-  close(){ S.sheet=null; renderSheet(); },
+  close(){ S.sheet=null; render(); }, menu(){ S.sheet={type:'menu'}; renderSheet(); }, sync(){ if(LITE) window.mSync(); },
   mon(n){ S.cur=new Date(S.cur.getFullYear(), S.cur.getMonth()+n, 1); render(); },
-  day(k){ if(S.moving){ return NDM.drop(k); } if(S.day===k){ S.sheet={type:'day'}; renderSheet(); return; } S.day=k; render(); },
-  openDay(){ S.sheet={type:'day'}; renderSheet(); },
+  day(k){ if(S.moving){ return NDM.drop(k); } S.day=k; const d=pd(k); if(d.getMonth()!==S.cur.getMonth()) S.cur=new Date(d.getFullYear(),d.getMonth(),1); S.keepScroll=false; render(); },
+  add(){ S.sheet={type:'new', dr:{title:'',s:S.day,e:S.day,time:'',endTime:'',team:false,todo:0}}; renderSheet(); $('ndm-new')?.focus(); },
+  nv(k,v,re){ const d=S.sheet.dr; d[k]=v; if(k==='s'&&d.e<v){ d.e=v; re=1; } if(re) renderSheet(); },
   today(){ const d=new Date(); S.cur=new Date(d.getFullYear(), d.getMonth(), 1); S.day=TODAY(); render(); },
   filt(){ S.sheet={type:'filt'}; renderSheet(); },
   fl(k){ const L=FL(); L[k]=L[k]===false; setFL(L); render(); },
@@ -508,12 +522,15 @@ const NDM=window.NDM={
     if(d.color) ev.color=d.color; else delete ev.color;
     try{ await DB().ref((f.sc==='team'?'teamcal/events/':'privcal/'+u.uid+'/events/')+ev.id).set(ev); toastM('บันทึกแล้ว'); S.sheet=null; render(); }catch(e){ toastM('บันทึกไม่สำเร็จ: '+e.message,'error'); } },
   async evDel(){ const f=evRaw(S.sheet.key); if(!f||!f.raw||!confirm('ลบ "'+(f.raw.title||'')+'"?')) return; const u=CU()||{};
-    try{ await DB().ref((f.sc==='team'?'teamcal/events/':'privcal/'+u.uid+'/events/')+f.raw.id).remove(); toastM('ลบแล้ว'); S.sheet=null; render(); }catch(e){ toastM('ลบไม่สำเร็จ','error'); } },
-  async evAdd(){ const el=$('ndm-todo'), v=String(el&&el.value||'').trim(); if(!v){ el&&el.focus(); return; } const db=DB(), u=CU()||{}; if(!db||!u.uid) return;
-    const team=!!($('ndm-add-team')&&$('ndm-add-team').checked), now=new Date().toISOString(), id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    const ev={id, title:v, start:S.day, end:S.day, time:'', endTime:'', note:'', at:now, upd:now, updBy:u.nickname||'', by:u.uid, byName:u.nickname||u.email||''};
-    if(team) ev.cat='other'; else ev.tag=Object.keys(TG('me'))[0]||'';
-    try{ await db.ref((team?'teamcal/events/':'privcal/'+u.uid+'/events/')+id).set(ev); el.value=''; toastM(team?'📢 เพิ่มในปฏิทินทีมแล้ว':'เพิ่มในปฏิทินของฉันแล้ว'); }catch(e){ toastM('บันทึกไม่สำเร็จ: '+e.message,'error'); } },
+    try{ await DB().ref((f.sc==='team'?'teamcal/events/':'privcal/'+u.uid+'/events/')+f.raw.id).remove(); toastM('ลบแล้ว'); S.sheet=null; render(); }catch(e){ toastM('ลบไม่สำเร็จ: '+e.message,'error'); } },
+  async addSave(){ const sh=S.sheet, d=sh.dr, v=String(d.title).trim(), db=DB(), u=CU()||{}; if(sh.busy) return; if(!v){ toastM('ใส่ชื่อก่อน','warn'); $('ndm-new')?.focus(); return; } if(!db||!u.uid||!d.s) return;
+    const now=new Date().toISOString(), id=Date.now().toString(36)+Math.random().toString(36).slice(2,6), end=d.e&&d.e>d.s?d.e:d.s; let path, ev;
+    if(+d.todo){ path='privcal/'+u.uid+'/todos/'; ev={id, text:v, done:false, at:now, due:d.s}; }
+    else { path=d.team?'teamcal/events/':'privcal/'+u.uid+'/events/'; ev={id, title:v, start:d.s, end, time:d.time||'', endTime:d.endTime||'', note:'', at:now, upd:now, updBy:u.nickname||'', by:u.uid, byName:u.nickname||u.email||''};
+      if(d.team) ev.cat='other'; else ev.tag=Object.keys(TG('me'))[0]||''; }
+    sh.busy=1; renderSheet();   // กันกดซ้ำ
+    try{ await db.ref(path+id).set(ev); toastM(d.team&&!+d.todo?'📢 เพิ่มในปฏิทินทีมแล้ว':'เพิ่มแล้ว'); if(S.sheet===sh) S.sheet=null; S.day=d.s; S.cur=new Date(pd(d.s).getFullYear(),pd(d.s).getMonth(),1); render(); }
+    catch(e){ sh.busy=0; if(S.sheet===sh) renderSheet(); toastM('บันทึกไม่สำเร็จ: '+e.message,'error'); } },
   openPh(key){ key=decodeURIComponent(key);
     if(/^[tm]:/.test(key)) return NDM.openEv(key);
     if(/^d:/.test(key)) return NDM.todoTog(encodeURIComponent(key.slice(2)));
@@ -539,7 +556,7 @@ const NDM=window.NDM={
   drop(k){ const mv=S.moving; S.moving=null;
     if(/^[tm]:/.test(mv.key)){ const f=evRaw(mv.key); if(!f||!f.raw){ render(); return; } const r=f.raw, n=dd(r.start,k); if(!n){ render(); return; } const u=CU()||{};
       const ev={...r, start:shift(r.start,n), end:shift(r.end&&r.end>=r.start?r.end:r.start,n), upd:new Date().toISOString(), updBy:u.nickname||''};
-      DB().ref((f.sc==='team'?'teamcal/events/':'privcal/'+u.uid+'/events/')+r.id).set(ev).then(()=>toastM('ย้าย "'+(r.title||'')+'" ไป '+thD(k)+' แล้ว')).catch(e=>toastM('ย้ายไม่สำเร็จ','error'));
+      DB().ref((f.sc==='team'?'teamcal/events/':'privcal/'+u.uid+'/events/')+r.id).set(ev).then(()=>toastM('ย้าย "'+(r.title||'')+'" ไป '+thD(k)+' แล้ว')).catch(e=>toastM('ย้ายไม่สำเร็จ: '+e.message,'error'));
       S.day=k; render(); return; }
     const f=findItem(mv.key); if(!f){ render(); return; } const {p,k:ph}=f, x=(p.phases||{})[ph]||{}, oe=dOnly(x.deadline)||dOnly(x.startDate), delta=dd(oe,k);
     if(!delta){ render(); return; } let moved=[];
@@ -599,17 +616,15 @@ const NDM=window.NDM={
     try{ const p=projs().find(x=>x.id===sh.pid); await addNotificationToAdmins({type:'payment', title:'❌ '+(nick(sh.wid)||'ทีมงาน')+' แจ้งยอดไม่ถูก', text:(p?disp(p):'')+' · ขอ '+B(ask)+' · '+why, projId:sh.pid}); }catch(e){}
     toastM('ส่งให้แอดมินตรวจแล้ว'); S.sheet=null; render(); },
   // To-do
-  async todoAdd(){ const el=$('ndm-todo'), v=String(el&&el.value||'').trim(); if(!v) return; const db=DB(), uid=safe(()=>CU().uid,''); if(!db||!uid) return;
-    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); try{ await db.ref('privcal/'+uid+'/todos/'+id).set({id, text:v, done:false, at:new Date().toISOString(), due:S.day}); el.value=''; }catch(e){ toastM('บันทึกไม่สำเร็จ','error'); } },
-  async todoTog(id){ id=decodeURIComponent(id); const t=(TODO||{})[id]; if(!t) return; const db=DB(), uid=safe(()=>CU().uid,''); try{ await db.ref('privcal/'+uid+'/todos/'+id+'/done').set(!t.done); }catch(e){} },
+  async todoTog(id){ id=decodeURIComponent(id); const t=(TODO||{})[id]; if(!t) return; const db=DB(), uid=safe(()=>CU().uid,''); try{ await db.ref('privcal/'+uid+'/todos/'+id+'/done').set(!t.done); }catch(e){ toastM('บันทึกไม่สำเร็จ: '+e.message,'error'); } },
   // สลับโหมด
   full(go, pid){ NDM.offMode(true); try{
     if(go==='proj'&&pid) openEditProject(decodeURIComponent(pid));
     else if(go==='profile') window.nav('nd-profile'); else if(go==='docs-me') window.nav('nd-docs');
     else if(go) window.nav(go); }catch(e){} },
-  offMode(temp){ try{ sessionStorage.setItem(OFFK,'1'); }catch(e){} document.documentElement.classList.remove('ndm-wait'); if(ROOT) ROOT.style.display='none'; pill(true); document.documentElement.style.overflow=''; },
+  offMode(temp){ try{ sessionStorage.setItem(OFFK,'1'); }catch(e){} if(LITE){ window.mOpen('full=1'); return; } document.documentElement.classList.remove('ndm-wait'); if(ROOT) ROOT.style.display='none'; pill(true); document.documentElement.style.overflow=''; },
   onMode(){ try{ sessionStorage.removeItem(OFFK); }catch(e){} pill(false); show(); },
-  logout(){ if(!confirm('ออกจากระบบ?')) return; safe(()=>doLogout()); }
+  logout(){ if(!confirm('ออกจากระบบ?')) return; if(LITE) return window.mLogout(); safe(()=>doLogout()); }
 };
 function done(r,msg){ if(r&&r.ok){ toastM(msg); S.sheet=null; render(); } else toastM('บันทึกไม่สำเร็จ'+(r&&r.error?': '+(r.error.message||r.error):''),'error'); }
 
@@ -618,6 +633,8 @@ function pill(on){ let b=$('ndm-pill'); if(!on){ b&&b.remove(); return; } if(b||
 
 /* ── เริ่มทำงาน ── */
 function show(){ if(!ROOT){ ROOT=document.createElement('div'); ROOT.id='ndm'; document.body.appendChild(ROOT); bindHold(); }
+  if(!S.tab&&!LITE){ const t=new URLSearchParams(location.search).get('tab'); if(t==='approve'?isAdm():tabsOf().some(x=>x[0]===t)) S.tab=t;   // กดแท็บมาจากหน้าเล็ก
+    const u=CU()||{}; if(u.uid&&(isAdm()||isMgr()||u.staffId)) safe(()=>localStorage.setItem('guin3_m_last',u.uid)); }   // ครั้งหน้าเปิดหน้าเล็ก (m.html) ก่อน
   if(!S.tab||!tabsOf().some(x=>x[0]===S.tab)&&S.tab!=='approve') S.tab=tabsOf()[0][0];
   ROOT.style.display='flex'; document.documentElement.classList.remove('ndm-wait'); calAttach(); todoList(); render(); }
 function tick(){ if(!ready()){ if(ROOT&&!CU()){ ROOT.style.display='none'; S.tab=''; } return; }
@@ -628,7 +645,7 @@ function tick(){ if(!ready()){ if(ROOT&&!CU()){ ROOT.style.display='none'; S.tab
 if(small()&&!off()){ document.documentElement.classList.add('ndm-wait');
   // กันพลาด: ถ้าโหมดมือถือขึ้นไม่ได้ภายใน 8 วิหลังล็อกอิน → โชว์หน้าเว็บปกติ
   let t0=0; const g=setInterval(()=>{ if(!document.documentElement.classList.contains('ndm-wait')) return clearInterval(g); if(!ready()) return; if(!t0) t0=Date.now(); if(Date.now()-t0>8000&&(!ROOT||ROOT.style.display==='none')){ document.documentElement.classList.remove('ndm-wait'); clearInterval(g); } },500); }
-setInterval(tick, 150);
+setInterval(tick, 150); if(LITE){ tick(); setInterval(()=>{ const el=$('ndm-st'); if(el) el.innerHTML=stHTML(); }, 1000); }
 window.addEventListener('resize', ()=>setTimeout(tick,100));
 window.addEventListener('guindatachange', e=>{ const k=e&&e.detail&&e.detail.key; if(ROOT&&ROOT.style.display!=='none'&&/projects|staff|docs|mgr_|payroll/.test(String(k||''))) soft(); });
 // เปิดกลับมาที่แท็บ → วาดใหม่ (ข้อมูลอาจเปลี่ยน)

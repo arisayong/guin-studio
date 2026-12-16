@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#04080F">
+<title>Guin Home Studio</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Guin">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+html,body{margin:0;height:100%;background:#0b1424;color:#e8eef7;font-family:Kanit,system-ui,sans-serif;overflow:hidden}
+#boot{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+#boot a{color:#4fb3ff;padding:12px}
+#toasts{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#toasts div{background:#17263d;border:1px solid #2a3d5c;border-radius:12px;padding:12px 14px;font-size:14px}#toasts .error{border-color:#ff6b72}#toasts .warn{border-color:#ffb13d}
+</style></head><body>
+<div id="boot"><span id="boot-t">กำลังโหลดปฏิทินครั้งแรก…</span><a href="./?full=1">เปิดเว็บเต็ม</a></div><div id="toasts" role="status"></div>
+<script>
+/* 📱 m.html — หน้าเล็กของแอปมือถือ: ปฏิทินขึ้นจากข้อมูลในเครื่องก่อน แล้วอัปเดตเบื้องหลัง (ธ.ค. 2569)
+   - ปฏิทินใช้โค้ดชุดเดียวกับเว็บเต็ม (scene/nd-mobile.js) · ไฟล์นี้มีแค่ล็อกอิน + ข้อมูล + ที่เก็บในเครื่อง
+   - ที่เก็บในเครื่อง: guin3_m_<uid> (แยกตามบัญชี ไม่มียอดเงิน/บัญชีธนาคาร) · ออกจากระบบ = ล้าง guin3_* ทั้งหมด
+   - ไม่มีเน็ต = ดูได้อย่างเดียว (ไม่ให้บันทึก กันนัดหาย) */
+window.NDM_LITE=true;
+var currentUser=null, projectsCache=[], _staffAll=[], _fbDatabase;
+(function(){
+'use strict';
+const K='guin3_m_', WAIT=8000, t0=Date.now(), $=id=>document.getElementById(id), vals=v=>Object.values(v||{}).filter(Boolean);
+const get=k=>{ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
+let C=null, real=null, conn=false, dead=false, started=false, downAt=t0, saveT=null, authUser=null;
+const want=new Set(), got=new Set(), seen=new Set(), pend=[];
+window.ls=k=>k==='mgr_users_cache'?USERS:get('guin3_'+k); let USERS={}, REQ=[];
+window.getMgrRequests=()=>REQ;
+
+/* ── ที่เก็บในเครื่อง ── */
+function save(now){ clearTimeout(saveT); const f=()=>{ if(dead||!C) return; try{ localStorage.setItem(K+C.user.uid, JSON.stringify(C)); localStorage.setItem(K+'last', C.user.uid); }catch(e){ console.warn('cache:', e.message); } }; now?f():saveT=setTimeout(f,400); }
+function wipe(){ dead=true; clearTimeout(saveT); try{ Object.keys(localStorage).filter(k=>k.startsWith('guin3_')&&!/draft/i.test(k)).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(e){} }
+const synced=()=>conn&&navigator.onLine!==false&&started&&want.size>0&&[...want].every(p=>got.has(p));
+
+/* ── ฐานข้อมูล: อ่าน = ให้ของในเครื่องก่อน แล้วตามด้วยของจริง · เขียน = ต้องมีเน็ตและได้รับการยืนยัน ── */
+const snap=v=>({ val:()=>v===undefined?null:v, exists:()=>v!=null });
+const SLIM={
+  projects:v=>Object.fromEntries(Object.entries(v||{}).filter(([,p])=>p&&p.id).map(([k,p])=>[k,{ id:p.id, name:p.name||'', clientCode:p.clientCode||'', seq:p.seq==null?'':p.seq, managerId:p.managerId||'', projStatus:p.projStatus||'', deadline:p.deadline||'', deadlineTime:p.deadlineTime||'',
+    phases:Object.fromEntries(Object.entries(p.phases||{}).filter(([,x])=>x).map(([n,x])=>[n,{startDate:x.startDate||'',deadline:x.deadline||'',submitTime:x.submitTime||'',status:x.status||''}])),
+    workers:vals(p.workers).map(w=>({id:w.id||'',slot:w.slot||'',status:w.status||'',confirmStatus:w.confirmStatus||'',voucherNo:w.voucherNo?1:0})) }])),
+  staff:v=>{ const o={}; Object.entries(v||{}).forEach(([cat,a])=>{ o[cat]=vals(a).map(s=>({id:s.id,nickname:s.nickname||'',name:s.name||'',category:cat,categories:s.categories||null,status:s.status||'',employee:!!s.employee,aliasIds:s.aliasIds||null})); }); return o; } };
+const slim=(p,v)=>{ const f=p==='staff'?SLIM.staff:/^(projects|staffView\/.+)$/.test(p)?SLIM.projects:null; return f?f(v):v; };
+function on(path, cb){ want.add(path); if(C.d[path]!==undefined) cb(snap(C.d[path])); if(real) listen(path,cb); else pend.push([path,cb]); }
+function listen(path, cb){ real.ref(path).on('value', sn=>{ const v=sn.val(); C.d[path]=v==null?null:slim(path,v); got.add(path); seen.add(path); if(synced()) C.at=Date.now(); save(); cb(snap(v)); },
+  e=>{ console.warn(path+':', e.message); got.add(path); seen.add(path); delete C.d[path]; save(); cb(snap(null)); }); }   // ไม่มีสิทธิ์แล้ว → ลบของเก่าในเครื่องด้วย
+function write(f){ if(!real&&navigator.onLine!==false&&Date.now()-downAt<WAIT) return Promise.reject(new Error('กำลังเชื่อมต่อ รอสักครู่แล้วลองใหม่'));
+  if(!real||!conn||navigator.onLine===false) return Promise.reject(new Error('ไม่มีเน็ต ดูได้อย่างเดียว ต่อเน็ตแล้วลองใหม่'));
+  return Promise.race([f(), new Promise((_,no)=>setTimeout(()=>no(new Error('เน็ตช้ามาก ยังไม่แน่ใจว่าบันทึกแล้ว ตรวจดูก่อนกดซ้ำ')),15000))]); }
+_fbDatabase={ ref:p=>({ on:(_,cb)=>on(p,cb), get:()=>write(()=>real.ref(p).get()), set:v=>write(()=>real.ref(p).set(v)), update:v=>write(()=>real.ref(p).update(v)), remove:()=>write(()=>real.ref(p).remove()) }) };
+
+/* ── ฟังก์ชันที่ nd-mobile.js ใช้ (ในเว็บเต็มอยู่ใน index.html) ── */
+window.getProjects=()=>projectsCache; window.getAllStaff=()=>_staffAll; window.getStaffById=id=>_staffAll.find(s=>s.id===id);
+window.getStaffStatus=s=>s.status==='inactive'?'suspended':s.status||'active';
+window.projCode=p=>{ const c=String(p.clientCode||'').trim(), n=String(p.seq==null?'':p.seq).trim(); return c||n?c+(/^\d+$/.test(n)?n.padStart(2,'0'):n):''; };
+window.projDisp=p=>{ const c=projCode(p), n=p.name&&p.name!==c?p.name:''; return c?(n?c+' · '+n:c):(n||'(ไม่มีชื่อ)'); };
+window._getMyConfirmItems=()=>projectsCache.flatMap(p=>(p.workers||[]).filter(w=>w.id&&w.id===currentUser.staffId&&w.confirmStatus&&w.confirmStatus!=='none').map(w=>({p,w})));
+window._notifyProjectChange=()=>{ _fbDatabase.ref('meta/projTS').set(Date.now()).catch(()=>{}); };
+window.toast=(m,t)=>{ const d=document.createElement('div'); d.className=t||''; d.textContent=m; $('toasts').append(d); setTimeout(()=>d.remove(),t==='error'?6000:3000); };
+// แก้วัน/คนทำจากปฏิทิน: โหลดงานล่าสุด → แก้ → บันทึก (เหมือน _saveProjectMergeRaw) · หน้านี้ไม่แตะสถานะจ่ายเงิน จึงไม่ต้องติ๊กลูกค้าจ่ายอัตโนมัติ
+window.saveProjectMerge=async(pid, mut)=>{ try{
+  const r=_fbDatabase.ref('projects/'+pid), sn=await r.get(); if(!sn.exists()) return {ok:false,error:new Error('ไม่พบงานนี้แล้ว')};
+  const p=sn.val(), before=vals(p.workers).map(w=>w.id); mut(p); p.updatedAt=new Date().toISOString(); p._lastSavedBy=currentUser.nickname||currentUser.email||''; p._lastSavedByEmail=currentUser.email||'';
+  await r.set(p); _notifyProjectChange(); syncView(p,before).catch(e=>console.warn('staffView:', e.message)); return {ok:true,saved:p};
+ }catch(e){ return {ok:false,error:e}; } };
+// ให้ทีมงานเห็นวันใหม่ทันที (รูปแบบเดียวกับ _svOf ใน index.html · เว็บเต็มตรวจและแก้ให้ตรงอีกทีเมื่อแอดมินเปิด)
+async function syncView(p, before){ const cur=id=>getStaffById(id)?id:((_staffAll.find(s=>vals(s.aliasIds).includes(id))||{}).id||id), key=String(p.id).replace(/[.#$\[\]\/]/g,'_'), S=k=>String(p[k]==null?'':p[k]), by={}, up={};
+  before.filter(Boolean).forEach(id=>{ up['staffView/'+cur(id)+'/'+key]=null; }); vals(p.workers).forEach(w=>{ if(w.id) (by[cur(w.id)]=by[cur(w.id)]||[]).push(w); });
+  Object.entries(by).forEach(([sid,ws])=>{ const o={id:S('id'),workers:ws,phases:p.phases||{}}; ['name','clientCode','seq','client','type','date','startDate','deadline','projStatus','duration','episodes','createdAt'].forEach(k=>o[k]=S(k)); up['staffView/'+sid+'/'+key]=o; });
+  if(Object.keys(up).length) await _fbDatabase.ref().update(JSON.parse(JSON.stringify(up))); }
+
+/* ── สถานะที่โชว์บนปฏิทิน ── */
+function ago(t){ if(!t) return ''; const m=Math.floor((Date.now()-t)/6e4), d=new Date(t), h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return m<1?'เมื่อสักครู่':m<60?m+' นาทีที่แล้ว':d.toDateString()===new Date().toDateString()?'วันนี้ '+h:d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+h; }
+window.mStatus=()=>{ if(synced()){ C.at=Date.now(); return ['','อัปเดตล่าสุดเมื่อสักครู่']; }
+  const a=C&&C.at?ago(C.at):''; if(navigator.onLine===false||(!conn&&Date.now()-downAt>WAIT)) return ['off', a?'ไม่มีเน็ต · ข้อมูล'+a:'ไม่มีเน็ต'];
+  return ['sync', a?'กำลังอัปเดต · ล่าสุด'+a:'กำลังโหลดครั้งแรก…']; };
+window.mSync=()=>{ if(!synced()&&real){ downAt=Date.now(); real.goOffline(); real.goOnline(); } };
+window.mOpen=q=>{ if(navigator.onLine===false){ toast('ไม่มีเน็ต เปิดได้เฉพาะปฏิทิน','warn'); return; } save(1); toast('กำลังเปิด…'); location.href='./?'+q; };
+window.mLogout=async()=>{ wipe(); try{ if(window.firebase&&firebase.apps.length) await firebase.auth().signOut(); else await new Promise(r=>{ const q=indexedDB.deleteDatabase('firebaseLocalStorageDb'); q.onsuccess=q.onerror=q.onblocked=r; }); }catch(e){} location.replace('./?login=1'); };
+
+/* ── เริ่ม: จากข้อมูลในเครื่อง หรือหลังรู้ว่าใครล็อกอิน ── */
+const team=u=>u.role==='admin'||u.role==='manager'||u.acct===true||u.emp===true;
+function start(){ started=true; currentUser=C.user; const u=currentUser;
+  const proj=sn=>{ projectsCache=vals(sn.val()).filter(p=>p.id).map(p=>({...p,phases:p.phases||{},workers:vals(p.workers)})); window.dispatchEvent(new CustomEvent('guindatachange',{detail:{key:'projects_cache'}})); };
+  on('staff', sn=>{ const o=sn.val()||{}; _staffAll=Object.entries(o).flatMap(([cat,a])=>vals(a).map(s=>({...s,category:cat}))); window.dispatchEvent(new CustomEvent('guindatachange',{detail:{key:'staff'}})); });
+  if(team(u)) on('projects', proj); else if(u.staffId) on('staffView/'+u.staffId, proj); }
+{ const uid=localStorage.getItem(K+'last'); C=uid?get(K+uid):null; if(!(C&&C.user&&C.user.uid===uid&&C.d)) C=null; if(C) start(); }
+addEventListener('pagehide',()=>save(1)); document.addEventListener('visibilitychange',()=>{ if(document.hidden) save(1); });
+// ล็อกเอาต์เมื่อไม่ได้ใช้งานนาน — กติกาเดียวกับเว็บเต็ม (ค่าเริ่มต้น 8 ชม.)
+{ let last=Date.now(); ['click','keydown','mousemove','touchstart','visibilitychange'].forEach(e=>document.addEventListener(e,()=>{ last=Date.now(); },{passive:true}));
+  setInterval(()=>{ const v=get('guin3_idle_logout_min'), lim=v==null?480:parseInt(v)||0; if(lim&&Date.now()-last>lim*60000) mLogout(); },60000); }
+
+/* ── Firebase (โหลดทีหลัง ไม่ขวางปฏิทิน) ── */
+const KNOWN=['penguinstudiovoice@gmail.com','haruyami231@gmail.com'];   // ชุดเดียวกับ index.html
+window.mBoot=()=>{
+  const add=n=>new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='https://www.gstatic.com/firebasejs/10.7.1/firebase-'+n+'-compat.js'; s.onload=ok; s.onerror=()=>no(new Error('โหลด Firebase ไม่ได้')); document.head.append(s); });
+  add('app').then(()=>Promise.all([add('auth'),add('database')])).then(()=>{
+    firebase.initializeApp({apiKey:'AIzaSyBfFMYr1N3aPAEVFlSkNqhIoKQ_mBAOJRw',authDomain:'guinhomestudio.firebaseapp.com',databaseURL:'https://guinhomestudio-default-rtdb.firebaseio.com',projectId:'guinhomestudio',appId:'1:711042863258:web:bbad30e34c0ff6a5288f23'});
+    firebase.auth().onAuthStateChanged(u=>connect(u, firebase.database()));
+  }).catch(e=>{ console.warn(e.message); if(!started) $('boot-t').textContent='ไม่มีเน็ต และยังไม่มีข้อมูลในเครื่อง'; addEventListener('online',()=>location.reload(),{once:true}); }); };
+function connect(u, db){ if(dead) return;
+  if(!u||u.isAnonymous){ wipe(); location.replace('./?login=1'); return; }
+  const mail=(u.email||'').toLowerCase().trim(), known=KNOWN.includes(mail);
+  if(!u.emailVerified&&!known){ location.replace('./?login=1'); return; }
+  if(C&&C.user.uid!==u.uid){ dead=true; localStorage.removeItem(K+C.user.uid); localStorage.setItem(K+'last',u.uid); location.reload(); return; }   // คนละบัญชี → ไม่โชว์ของเดิม
+  if(authUser) return; authUser=u; let asked=false;
+  db.ref('.info/connected').on('value', async sn=>{ conn=sn.val()===true; if(!conn){ downAt=Date.now(); got.clear(); return; }
+    if(asked){ seen.forEach(p=>got.add(p)); return; } asked=true;   // ต่อกลับมาใหม่: Firebase ส่งส่วนที่เปลี่ยนให้ตัวฟังเดิมเอง
+    try{ const rd=p=>db.ref(p).get().then(s=>s.val()), [pf,ac,em]=await Promise.all([rd('users/'+u.uid), rd('admin_config/accountants/'+u.uid).catch(()=>null), rd('admin_config/employees/'+u.uid).catch(()=>null)]);
+      if(dead) return; const p=pf||{}, me={uid:u.uid, email:u.email||'', nickname:p.nickname||u.displayName||mail.split('@')[0], role:known?'admin':(p.role||'staff'), staffId:p.staffId||'', acct:ac===true, emp:em===true};
+      if(me.role==='staff'&&!me.staffId&&!me.emp){ dead=true; localStorage.removeItem(K+u.uid); localStorage.removeItem(K+'last'); location.replace('./?login=1'); return; }   // ยังไม่ผูกทีมงาน → เว็บเต็มจัดการ
+      if(C&&['role','staffId','acct','emp'].some(k=>C.user[k]!==me[k])){ C={user:me,at:0,d:{}}; save(1); dead=true; location.reload(); return; }   // สิทธิ์เปลี่ยน → ทิ้งข้อมูลเดิม
+      real=db; if(C) Object.assign(C.user,me); else C={user:me,at:0,d:{}}; if(!started) start(); save();
+      pend.splice(0).forEach(([a,b])=>listen(a,b));
+      if(me.role==='admin') Promise.all([rd('mgrRequests'),rd('users')]).then(([q,us])=>{ REQ=vals(q); USERS=us||{}; window.dispatchEvent(new CustomEvent('guindatachange',{detail:{key:'mgr_'}})); }).catch(()=>{});
+    }catch(e){ asked=false; console.warn('profile:', e.message); setTimeout(()=>{ if(!real) db.goOffline(), db.goOnline(); },5000); } }); }
+})();
+</script>
+<script src="scene/nd-mobile.js?v=20261217-09"></script>
+<script>
+requestAnimationFrame(()=>setTimeout(()=>{ if(currentUser) window.__shown=performance.now(); mBoot(); }));   // วาดปฏิทินก่อน แล้วค่อยต่อ Firebase
+if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>

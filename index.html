@@ -2,6 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
+<script>/* 📱 มือถือที่เคยล็อกอินแล้ว เปิดหน้าเล็ก m.html ก่อน (ปฏิทินขึ้นทันที) · มี ?… ในลิงก์ = อยู่เว็บเต็ม · ใช้ screen.width เพราะตรงนี้ยังไม่อ่าน meta viewport */
+try{ if(!location.search && !location.hash && location.protocol!=='file:' && screen.width<=760 && sessionStorage.getItem('guin3_m_off')!=='1' && localStorage.getItem('guin3_m_last')){ document.documentElement.style.background='#0b1424'; location.replace('m.html'); document.write('<plaintext style="display:none">'); } }catch(e){}</script><!-- plaintext = หยุดอ่านไฟล์ที่เหลือ ไม่ให้สคริปต์ด้านล่างมายกเลิกการเปลี่ยนหน้า -->
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -966,7 +968,7 @@ body.sidebar-collapsed .main-content{
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<link rel="stylesheet" href="scene/nd.css?v=20261212-05"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
+<link rel="stylesheet" href="scene/nd.css?v=20261217-09"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
 </head>
 <body>
 
@@ -1440,8 +1442,8 @@ body.sidebar-collapsed .main-content{
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-blue" onclick="REGFORM.pull()">🔄 ดึงคำตอบตอนนี้</button><button class="btn btn-sm btn-outline" onclick="REGFORM.review()">📝 ดูที่รอตรวจ</button></div>
      </div>
      <div class="set-toolrow">
-      <div style="flex:1;min-width:190px"><div class="set-toolname">📋 เอกสารฟรีแลนซ์ (สัญญา · สำเนาบัตร · สำเนาบัญชี)</div><div class="set-toolsub">ดึงคำตอบจากฟอร์ม → จับคู่ด้วยชื่อจริง-นามสกุล → เติมเลขบัตร/ที่อยู่/ลิงก์เอกสารเข้าโปรไฟล์ · คนที่ยังไม่ส่งจะเห็นแถบแดงบนหัวเว็บ</div><div id="docform-status"></div></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-blue" onclick="DOCFORM.fromSheet()">🔄 ดึงจากชีทฟอร์ม</button><button class="btn btn-sm btn-outline" onclick="DOCFORM.fromCSV()">📄 อัปโหลด CSV</button></div>
+      <div style="flex:1;min-width:190px"><div class="set-toolname">📋 เอกสารฟรีแลนซ์ (สัญญา · สำเนาบัตร · สำเนาบัญชี)</div><div class="set-toolsub">ดึงคำตอบจากฟอร์ม → จับคู่ด้วยชื่อจริง-นามสกุล → เติมเลขบัตร/ที่อยู่/ลิงก์เอกสารเข้าโปรไฟล์</div><div id="docform-status"></div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-outline" id="docform-btn" aria-expanded="false" onclick="DOCFORM.toggleStatus()">📋 ดูสถานะ</button><button class="btn btn-sm btn-blue" onclick="DOCFORM.fromSheet()">🔄 ดึงจากชีทฟอร์ม</button><button class="btn btn-sm btn-outline" onclick="DOCFORM.fromCSV()">📄 อัปโหลด CSV</button></div>
      </div>
      <div class="set-toolrow">
       <div style="flex:1;min-width:190px"><div class="set-toolname">👥 สมาชิกซ้ำ</div><div class="set-toolsub">คนเดียวกันมีหลายรายชื่อ (อีเมล/เบอร์/ชื่อตรงกัน) → รวมเป็นรายการเดียว</div></div>
@@ -1862,7 +1864,7 @@ body.sidebar-collapsed .main-content{
     <div>
      <div class="page-title" style="margin:0">📊 สรุปการเงิน</div>
      <div class="page-subtitle" style="margin-top:2px" id="profit-subtitle">สรุปครบทุกโปรเจกต์</div>
-     <div style="font-size:11px;color:var(--text2);margin-top:4px;line-height:1.6">💡 เลขในหน้านี้มี 3 ความหมาย: <strong style="color:var(--text)">ยอดบิล</strong> = ที่มีสิทธิ์เก็บจากลูกค้า · <strong style="color:var(--green)">เก็บแล้ว/จ่ายแล้ว</strong> = เงินเข้า-ออกจริง · <strong style="color:var(--text)">กำไรทั้งหมด</strong> = ยอดบิล − ค่าจ้างทีมทั้งหมด (สูตรเดียวกับการ์ดหน้าหลัก)</div>
+     <div style="font-size:12px;color:var(--text2);margin-top:4px">กดที่ตัวเลขหรือชื่อลูกค้า เพื่อดูว่ามาจากงานไหน</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
      <button class="btn btn-blue btn-sm" onclick="openFinanceReport()" title="รายงานรายรับ-รายจ่าย-กำไร เลือกช่วงเวลา + ดาวน์โหลด">📄 ออกรายงาน</button>
@@ -1891,60 +1893,8 @@ body.sidebar-collapsed .main-content{
     </div>
    </div>
 
-   <!-- === Bento Row 1: Hero + KPI + Cash Flow === -->
-   <div style="display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:minmax(80px,auto);gap:10px;margin-bottom:12px">
-    <!-- Hero: 6 cols x 2 rows -->
-    <div style="grid-column:span 6;grid-row:span 2;background:var(--card);border:1px solid var(--border2);border-radius:14px;padding:20px;display:flex;flex-direction:column;justify-content:space-between" id="profit-hero">
-     <div>
-      <div style="font-size:10.5px;color:var(--text2);letter-spacing:0.5px;text-transform:uppercase;font-weight:700">กำไรทั้งหมด · <span style="font-weight:400;color:var(--text2)">ยอดบิล − ค่าจ้างทีม (ตรงกับการ์ดหน้าหลัก)</span></div>
-      <div style="font-size:44px;font-weight:800;margin-top:6px;letter-spacing:-1.2px;line-height:1" id="profit-hero-amount">฿0</div>
-      <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--text2)" id="profit-hero-sub">—</div>
-     </div>
-     <div style="position:relative;height:60px;margin-top:8px"><canvas id="profit-mini-chart"></canvas></div>
-    </div>
-    <!-- KPI Revenue -->
-    <div style="grid-column:span 3;background:var(--bg2);padding:14px 16px;border-radius:12px">
-     <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;font-weight:700">รายได้รวม</div>
-     <div style="font-size:20px;font-weight:800;margin-top:4px" id="profit-kpi-revenue">฿0</div>
-     <div style="font-size:10px;color:var(--text2);margin-top:2px" id="profit-kpi-revenue-sub">รวม Budget</div>
-    </div>
-    <!-- KPI Cost -->
-    <div style="grid-column:span 3;background:var(--bg2);padding:14px 16px;border-radius:12px">
-     <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;font-weight:700">รายจ่ายทีม</div>
-     <div style="font-size:20px;font-weight:800;margin-top:4px" id="profit-kpi-cost">฿0</div>
-     <div style="font-size:10px;color:var(--text2);margin-top:2px" id="profit-kpi-cost-sub">0 รายการ</div>
-    </div>
-    <!-- Cash Flow: 6 cols -->
-    <div style="grid-column:span 6;background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:14px 16px">
-     <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.4px;font-weight:700;margin-bottom:10px">💸 กระแสเงินสด</div>
-     <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center" id="profit-cashflow">
-      <div style="text-align:center"><div style="font-size:9.5px;color:var(--text2);text-transform:uppercase;letter-spacing:0.3px">รอลูกค้า</div><div style="font-size:14px;font-weight:800;margin-top:3px;color:var(--orange)" id="cf-pending">฿0</div></div>
-      <span style="color:var(--text2);font-size:14px">→</span>
-      <div style="text-align:center"><div style="font-size:9.5px;color:var(--text2);text-transform:uppercase;letter-spacing:0.3px">รับแล้ว</div><div style="font-size:14px;font-weight:800;margin-top:3px" id="cf-received">฿0</div></div>
-      <span style="color:var(--text2);font-size:14px">→</span>
-      <div style="text-align:center"><div style="font-size:9.5px;color:var(--text2);text-transform:uppercase;letter-spacing:0.3px">จ่ายทีม</div><div style="font-size:14px;font-weight:800;margin-top:3px" id="cf-paid">฿0</div></div>
-     </div>
-    </div>
-   </div>
-
-   <!-- === Bento Row 2: Trend + Clients === -->
-   <div style="display:grid;grid-template-columns:repeat(12,1fr);gap:10px;margin-bottom:12px">
-    <div style="grid-column:span 7;background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:14px">
-     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <div style="font-size:13px;font-weight:700">📈 แนวโน้มรายได้ vs กำไร</div>
-      <div style="display:flex;gap:14px;font-size:11px">
-       <span style="display:flex;align-items:center;gap:4px;color:var(--text2)"><span style="width:8px;height:2px;background:#185FA5"></span>รายได้</span>
-       <span style="display:flex;align-items:center;gap:4px;color:var(--text2)"><span style="width:8px;height:2px;background:#0F6E56"></span>กำไร</span>
-      </div>
-     </div>
-     <div style="position:relative;height:170px"><canvas id="profit-trend-chart"></canvas></div>
-    </div>
-    <div style="grid-column:span 5;background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:14px">
-     <div style="font-size:13px;font-weight:700;margin-bottom:10px">👥 ลูกค้า</div>
-     <div style="position:relative;height:100px"><canvas id="profit-client-chart"></canvas></div>
-     <div id="profit-client-legend" style="display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:11px"></div>
-    </div>
-   </div>
+   <!-- === ยอดสรุป + กราฟ (วาดโดย _finRender) === -->
+   <div id="fin-top" style="margin-bottom:12px"></div>
 
    <!-- === 🧾 สรุปรายเดือนตามเดือนภาษี === -->
    <div id="profit-taxmonth" style="margin-bottom:14px"></div>
@@ -6114,7 +6064,7 @@ function parseFreeDays(text, days){
 function _avCurrentJobs(staffId, refDate){
   const out=[];
   (getProjects()||[]).forEach(p=>{
-    if(p.projStatus==='done'||p.projStatus==='cancelled') return;
+    if(p.projStatus==='done'||p.projStatus==='paid'||p.projStatus==='cancelled') return;
     if(!(p.workers||[]).some(w=>w.id===staffId)) return;
     const dl=p.deadline||'';
     if(dl && refDate){
@@ -6665,7 +6615,7 @@ async function alcSetAvail(sid, val){
 function _alcProjs(){
   const q=String(document.getElementById('alc-proj-search')?.value||'').trim().toLowerCase();
   const d=getAllocDraft();
-  let list=getProjects().filter(p=>p && p.projStatus!=='cancelled' && p.projStatus!=='done');
+  let list=getProjects().filter(p=>p && !['cancelled','done','paid'].includes(p.projStatus));
   // ปกติโชว์เฉพาะงานที่ยังลงคนไม่ครบ (หรือมีฉบับร่างค้าง) — เปิดสวิตช์ด้านบนเพื่อดูงานที่ครบแล้ว
   if(!_alcShowFull) list=list.filter(p=>_alcNeedsPeople(p) || _alcArr(d[p.id]).length);
   if(q) list=list.filter(p=>String(p.name||'').toLowerCase().includes(q)||_cliShow(p).toLowerCase().includes(q));
@@ -9865,17 +9815,11 @@ function buildFinanceReport(from, to){
     if(p.projStatus==='cancelled') return;
     const f=getProjectFinance(p);
     const rows=Array.isArray(p.income)?p.income:[];
-    if(rows.length){
-      rows.forEach(e=>{
-        const amt=parseFloat(e.amount)||0;
-        if(e.paidAt && inRange(e.paidAt)){ received+=amt; incomeRows.push({date:e.paidAt, proj:p.name, label:e.label||'งวด', amount:amt}); }
-        if(!e.paidAt && amt>0) receivable.push({proj:p.name, client:p.client||'', label:e.label||'งวด', amount:amt, dueDate:e.dueDate||'', overdue:!!(e.dueDate&&e.dueDate<todayIso)});
-      });
-    } else if(f.legacyPaid){
-      const d=p.deadline||p.date||'';
-      if(inRange(d)){ received+=f.received; incomeRows.push({date:d, proj:p.name, label:'ยอดเต็ม (บันทึกแบบเดิม)', amount:f.received}); }
-    } else if(f.billed>0){
-      receivable.push({proj:p.name, client:p.client||'', label:'ยังไม่ระบุงวด', amount:f.billed, dueDate:p.deadline||'', overdue:!!(p.deadline&&p.deadline<todayIso)});
+    getProjectIncomeEvents(p).forEach(e=>{ if(inRange(e.date)){ received+=e.amount; incomeRows.push({date:e.date, proj:p.name, label:e.label, amount:e.amount}); } });
+    if(!f.legacyPaid){   // ติ๊ก "ลูกค้าจ่ายแล้ว" = ไม่มีลูกหนี้ค้าง แม้งวดยังไม่ได้ติ๊ก
+      rows.forEach(e=>{ const amt=parseFloat(e.amount)||0;
+        if(!e.paidAt && amt>0) receivable.push({proj:p.name, client:p.client||'', label:e.label||'งวด', amount:amt, dueDate:e.dueDate||'', overdue:!!(e.dueDate&&e.dueDate<todayIso)}); });
+      if(!rows.length && f.billed>0) receivable.push({proj:p.name, client:p.client||'', label:'ยังไม่ระบุงวด', amount:f.billed, dueDate:p.deadline||'', overdue:!!(p.deadline&&p.deadline<todayIso)});
     }
     if(inRange(p.deadline||p.date||'')) billedInRange += f.billed;
     const tax=p.tax||{};
@@ -9938,8 +9882,8 @@ function renderFinanceReport(){
       ${card('ค่าใช้จ่ายบริษัท', r.companyTotal, 'var(--orange)', r.company.length+' รายการ')}
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      ${card('เงินสดคงเหลือ', r.profit, r.profit>=0?'var(--green)':'var(--red)', 'เงินเข้า − จ่ายทีม')}
-      ${card('กำไรสุทธิช่วงนี้', r.netProfit, r.netProfit>=0?'var(--green)':'var(--red)', 'หักค่าใช้จ่ายบริษัทแล้ว')}
+      ${card('เงินเข้า − จ่ายทีม', r.profit, r.profit>=0?'var(--green)':'var(--red)', 'ยังไม่หักค่าใช้จ่ายบริษัท')}
+      ${card('เงินคงเหลือช่วงนี้', r.netProfit, r.netProfit>=0?'var(--green)':'var(--red)', 'หักค่าใช้จ่ายบริษัทแล้ว')}
       ${card('ลูกหนี้คงค้าง', r.receivableTotal, r.overdueTotal?'var(--red)':'var(--text2)', r.overdueTotal?('🔴 เลยกำหนด '+fmtB(r.overdueTotal)):'ยังไม่ถึงกำหนด')}
       ${card('เจ้าหนี้คงค้าง', r.payableTotal, r.payableTotal?'var(--orange)':'var(--text2)', 'ค่าจ้างทีมยังไม่จ่าย · '+r.payable.length+' รายการ')}
       ${card('ภาษีหักช่วงนี้', r.whtTotal, 'var(--purple)', 'หัก ณ ที่จ่ายจากค่าจ้างที่จ่ายแล้ว')}
@@ -9976,7 +9920,7 @@ function exportFinanceReportCSV(){
   L.push([]);
   L.push(['สรุป'].map(esc2).join(','));
   [['เงินเข้าในช่วงนี้ (ลูกค้าจ่ายจริง)',r.received],['จ่ายทีมในช่วงนี้',r.expensePaid],['ค่าใช้จ่ายบริษัท',r.companyTotal],
-   ['เงินสดคงเหลือ',r.profit],['กำไรสุทธิช่วงนี้',r.netProfit],['ลูกหนี้คงค้าง (ทุกช่วงเวลา)',r.receivableTotal],['ในนั้นเลยกำหนดชำระ',r.overdueTotal],
+   ['เงินเข้า − จ่ายทีม',r.profit],['เงินคงเหลือช่วงนี้',r.netProfit],['ลูกหนี้คงค้าง (ทุกช่วงเวลา)',r.receivableTotal],['ในนั้นเลยกำหนดชำระ',r.overdueTotal],
    ['เจ้าหนี้คงค้าง — ค่าจ้างทีมยังไม่จ่าย (ทุกช่วงเวลา)',r.payableTotal],['ภาษีหัก ณ ที่จ่ายในช่วงนี้',r.whtTotal]]
     .forEach(([k,v])=>L.push([k,v].map(esc2).join(',')));
   const section=(title,head,rows)=>{ L.push([]); L.push([title].map(esc2).join(',')); L.push(head.map(esc2).join(','));
@@ -10104,8 +10048,8 @@ function buildFinanceSummaryDocHTML(r, periodLabel){
       ${sumRow('💰 เงินเข้าในช่วงนี้ (ลูกค้าจ่ายจริง)', N(r.received), '#059669')}
       ${sumRow('💸 จ่ายทีมในช่วงนี้', '−'+N(r.expensePaid), '#dc2626')}
       ${sumRow('🏦 ค่าใช้จ่ายบริษัท ('+r.company.length+' รายการ)', '−'+N(r.companyTotal), '#ea580c')}
-      ${sumRow('เงินสดคงเหลือ (เงินเข้า − จ่ายทีม)', N(r.profit), r.profit>=0?'#059669':'#dc2626')}
-      ${sumRow('📊 กำไรสุทธิช่วงนี้ (หักค่าใช้จ่ายบริษัทแล้ว)', N(r.netProfit), r.netProfit>=0?'#059669':'#dc2626', true)}
+      ${sumRow('เงินเข้า − จ่ายทีม', N(r.profit), r.profit>=0?'#059669':'#dc2626')}
+      ${sumRow('📊 เงินคงเหลือช่วงนี้ (หักค่าใช้จ่ายบริษัทแล้ว)', N(r.netProfit), r.netProfit>=0?'#059669':'#dc2626', true)}
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px">
         <div style="padding:10px 12px;background:#f3f6fb;border:1px solid #e5e7eb;border-radius:6px;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important">
           <div style="font-size:10px;color:#6b7280">ลูกหนี้คงค้าง</div>
@@ -10383,12 +10327,14 @@ async function bulkMutateProjects(projIds, mutate){
   } else {
     ids.forEach(id=>{ fresh[id]=projectsCache.find(p=>p.id===id)||null; });
   }
-  const updates={}, changed=[], failed=[];
+  const updates={}, changed=[], failed=[], autoEf={};
   ids.forEach(id=>{
     const p=fresh[id];
     if(!p){ failed.push(id); return; }
     try{
+      const b=_paidSlots(p);
       mutate(p);
+      autoEf[id]=_autoPaidStep(p,b);
       p.updatedAt=new Date().toISOString();
       updates['projects/'+id]=JSON.parse(JSON.stringify(p,(k,v)=>v===undefined?null:v));
       changed.push(p);
@@ -10408,6 +10354,7 @@ async function bulkMutateProjects(projIds, mutate){
   });
   ls('projects_cache', projectsCache);
   try{ _notifyProjectChange(); }catch(e){}
+  changed.forEach(p=>_autoPaidApply(p.id, autoEf[p.id]));
   return {ok:changed.length, failed};
 }
 async function deleteProjectDB(id){
@@ -10512,7 +10459,7 @@ try { history.replaceState({_bk: 0, key:'_root'}, ''); } catch(e){}
     if(el.parentNode !== document.body) return false;
     if(el.classList.contains('modal-overlay')) return false;           // static modal — มี handler เดิมแล้ว
     if(el.classList.contains('m-dyn-overlay')) return false;            // ผูกแล้ว
-    if(['app-splash','app-layout','toastWrap'].includes(el.id)) return false;
+    if(['app-splash','app-layout','toastWrap','ndm'].includes(el.id)) return false;
     let cs; try { cs = getComputedStyle(el); } catch(_){ return false; }
     if(cs.position !== 'fixed') return false;
     const r = el.getBoundingClientRect();
@@ -10657,18 +10604,18 @@ function getProjectFinance(p){
   }
   // รายจ่ายทีม — หัก % ต่อหมวดเหมือนที่แสดงในฟอร์มโปรเจกต์
   const tax = p.tax || {};
-  let expense = 0, expensePaid = 0, expensePending = 0;
+  let expense = 0, expensePaid = 0, expensePending = 0, whtHeld = 0;
   (p.workers||[]).forEach(w=>{
     const pre = (w.slot||'').split('-')[0];
     const t = parseFloat(tax[pre]) || 0;
     const net = Math.round((w.amount||0) * (1 - t/100));
     expense += net;
-    if(w.status === 'paid') expensePaid += net; else expensePending += net;
+    if(w.status === 'paid'){ expensePaid += net; whtHeld += (w.amount||0) - net; } else expensePending += net;
   });
   const outstanding = Math.max(0, billed - received);
   return {
     billed, scheduled, received, outstanding, overdue,
-    expense, expensePaid, expensePending,
+    expense, expensePaid, expensePending, whtHeld,   // whtHeld = ภาษีที่หักจากทีมไว้ (ต้องนำส่งสรรพากร)
     profitBilled: billed - expense,     // กำไรถ้าเก็บเงินได้ครบ
     profitReal:  received - expense,    // กำไรจากเงินที่เข้าจริง
     isFullyPaid: billed > 0 && received >= billed,
@@ -10677,13 +10624,117 @@ function getProjectFinance(p){
 }
 // รวมการเงินหลายโปรเจกต์
 function sumProjectFinance(list){
-  const t = {billed:0,scheduled:0,received:0,outstanding:0,overdue:0,expense:0,expensePaid:0,expensePending:0,profitBilled:0,profitReal:0};
+  const t = {billed:0,scheduled:0,received:0,outstanding:0,overdue:0,expense:0,expensePaid:0,expensePending:0,whtHeld:0,profitBilled:0,profitReal:0};
   (list||[]).forEach(p=>{
     if(p.projStatus === 'cancelled') return;
     const f = getProjectFinance(p);
     Object.keys(t).forEach(k=>{ t[k] += f[k] || 0; });
   });
   return t;
+}
+// รายการ "เงินลูกค้าเข้า" พร้อมวันที่ — ผลรวมเท่ากับ getProjectFinance(p).received เสมอ (รายงานทุกหน้าใช้ตัวนี้)
+function getProjectIncomeEvents(p){
+  const ev=(Array.isArray(p.income)?p.income:[]).filter(e=>e&&e.paidAt).map(e=>({date:String(e.paidAt).slice(0,10), label:e.label||'งวด', amount:parseFloat(e.amount)||0, wht:parseFloat(e.wht)||0}));
+  const rest=getProjectFinance(p).received-ev.reduce((a,e)=>a+e.amount,0);
+  if(rest>0.005) ev.push({date:_thaiDateToIso(ls('client_paid_date_'+p.id))||p.deadline||p.date||'', label:'ติ๊ก "ลูกค้าจ่ายแล้ว"', amount:rest, wht:0});
+  return ev;
+}
+
+// ══════════════════════════════════════════════
+// 🤖 จ่ายทีมครบทุกคน → ระบบติ๊ก "ลูกค้าจ่ายแล้ว" + สถานะ "จ่ายเงินแล้ว" + อิโมจิห้อง 🟢 ให้เอง
+//    ทำงานที่จุดบันทึกร่วม (saveProjectMerge / bulkMutateProjects) → ครอบคลุมทุกทางที่จ่ายทีม รวมมือถือ
+//    p.autoPaid = {at, status, prev, client} เฉพาะสิ่งที่ระบบติ๊กให้ · {off:true} = เจ้าของแก้เอง ระบบไม่ยุ่งอีก
+// ══════════════════════════════════════════════
+const _paidSlots=p=>new Set((p.workers||[]).filter(w=>w&&w.status==='paid').map(w=>w.id+'|'+w.slot));
+// ย้อนเฉพาะสิ่งที่ระบบติ๊กให้ (ถ้าสถานะถูกแก้เองไปแล้ว ไม่แตะ)
+function _autoPaidRevert(p){
+  const a=p.autoPaid||{}, ef={undo:true};
+  if(a.status && p.projStatus==='paid'){ p.projStatus=a.prev||'notstarted'; ef.emoji=true; }
+  if(a.client) ef.clientOff=true;
+  return ef;
+}
+function _autoPaidMark(p){
+  const ef={emoji:true, clientOn:!ls('client_paid_'+p.id)}, setSt=p.projStatus!=='paid';
+  p.autoPaid={at:new Date().toISOString(), status:setSt, prev:p.projStatus||'notstarted', client:ef.clientOn};
+  p.projStatus='paid';
+  return ef;
+}
+// เรียกหลังแก้ข้อมูล ก่อนเขียน — คืนสิ่งที่ต้องทำต่อหลังบันทึกสำเร็จ (หรือ null)
+function _autoPaidStep(p, before){
+  const now=_paidSlots(p), a=p.autoPaid;
+  const unpaid=(p.workers||[]).some(w=>w && w.status!=='paid' && before.has(w.id+'|'+w.slot));
+  if(a && !a.off && (unpaid || p.isAdvancePaid)){
+    const touched=a.touched || (a.status && p.projStatus!=='paid'), ef=_autoPaidRevert(p);
+    if(touched) p.autoPaid={off:true}; else delete p.autoPaid;
+    return ef;
+  }
+  if(a || p.isAdvancePaid || p.projStatus==='cancelled') return null;
+  if(![...now].some(k=>!before.has(k)) || !_isProjectFullyPaid(p)) return null;
+  return _autoPaidMark(p);
+}
+function _setClientPaid(pid, on, date){
+  const up={['misc/cpaid_'+pid]:on?true:null, ['misc/cpaid_date_'+pid]:on?date:null};
+  if(on){ ls('client_paid_'+pid,true); ls('client_paid_date_'+pid,date); }
+  else ['client_paid_','client_paid_date_'].forEach(k=>{ delete _lsMem[k+pid]; localStorage.removeItem('guin3_'+k+pid); });
+  if(!_fbDatabase) return Promise.resolve(true);
+  return _fbDatabase.ref().update(up).then(()=>true).catch(e=>{ console.warn('client paid:',e); toast('⚠️ บันทึกสถานะลูกค้าจ่ายไม่สำเร็จ — ลองใหม่อีกครั้ง','error'); return false; });
+}
+const _thToday=d=>(d?new Date(d):new Date()).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+let _apToastN=0, _apToastT=null;
+function _autoPaidApply(pid, ef){
+  if(!ef) return;
+  if(ef.clientOn) _setClientPaid(pid,true,_thToday());
+  if(ef.clientOff) _setClientPaid(pid,false);
+  if(ef.emoji) _emojiEnqueue([pid]);
+  const p=getProjects().find(x=>x.id===pid);
+  try{ logAudit(ef.undo?'client.paid.auto.undo':'client.paid.auto', p?projDisp(p):pid, ef.undo?'ย้อนสิ่งที่ระบบติ๊กให้':'จ่ายทีมครบ → ระบบติ๊กลูกค้าจ่ายแล้ว + สถานะจ่ายเงินแล้ว'); }catch(e){}
+  if(ef.undo){ toast('↩️ ย้อนสถานะที่ระบบติ๊กให้อัตโนมัติแล้ว','info'); return; }
+  _apToastN++; clearTimeout(_apToastT);   // จ่ายหลายงานพร้อมกัน → แจ้งครั้งเดียว
+  _apToastT=setTimeout(()=>{ toast('🤖 จ่ายทีมครบแล้ว '+_apToastN+' งาน — ระบบติ๊ก "ลูกค้าจ่ายแล้ว" และ "จ่ายเงินแล้ว" ให้','success'); _apToastN=0; },900);
+}
+// ป้าย "ระบบติ๊กให้อัตโนมัติ" + กดแก้กลับ
+function _autoPaidBadge(p){
+  const a=p&&p.autoPaid; if(!a || a.off || !((a.status&&p.projStatus==='paid')||a.client)) return '';
+  const adm=currentUser?.role==='admin';
+  return `<span ${adm?`role="button" tabindex="0" onclick="event.stopPropagation();undoAutoPaid('${esc(p.id)}')" onkeydown="if(event.key==='Enter'){event.stopPropagation();undoAutoPaid('${esc(p.id)}')}"`:''} title="จ่ายทีมครบแล้ว ระบบจึงติ๊กลูกค้าจ่ายแล้ว/จ่ายเงินแล้วให้${adm?' · กดเพื่อแก้กลับ':''}" style="display:inline-block;margin-left:6px;font-size:10px;padding:2px 9px;border-radius:8px;background:rgba(155,111,255,.16);color:#9B6FFF;font-weight:700;border:1px solid rgba(155,111,255,.4);${adm?'cursor:pointer':''}">🤖 ระบบติ๊กให้อัตโนมัติ${adm?' · ↩️ แก้กลับ':''}</span>`;
+}
+async function undoAutoPaid(pid){
+  if(currentUser?.role!=='admin') return;
+  const p=getProjects().find(x=>x.id===pid), a=p&&p.autoPaid; if(!a||a.off) return;
+  if(!confirm('แก้กลับสิ่งที่ระบบติ๊กให้ในงาน "'+projDisp(p)+'"?\n\n'
+    +(a.client?'• ลูกค้า: กลับเป็น "ยังไม่จ่าย"\n':'')+(a.status&&p.projStatus==='paid'?'• สถานะงาน: กลับเป็นสถานะก่อนหน้า\n':'')
+    +'• สถานะจ่ายทีมไม่เปลี่ยน\n• หลังจากนี้ระบบจะไม่ติ๊กงานนี้ให้อีก')) return;
+  let ef=null;
+  const r=await saveProjectMerge(pid, f=>{ if(!f.autoPaid||f.autoPaid.off) return; ef=_autoPaidRevert(f); f.autoPaid={off:true}; });
+  if(!r.ok){ toast('บันทึกไม่สำเร็จ: '+(r.error?.message||''),'error'); return; }
+  _autoPaidApply(pid, ef); _refreshMoneyPages();
+}
+function _refreshMoneyPages(){
+  try{ updateQueueBadge(); }catch(e){}
+  const on=id=>{ const el=document.getElementById(id); return el && !el.classList.contains('hidden'); };
+  try{ if(on('page-queue')) renderQueue(); }catch(e){}
+  try{ if(on('page-projects')) renderProjects(); }catch(e){}
+  try{ if(on('page-profit')) nav('profit'); }catch(e){}
+  try{ if(window._currentPage==='dashboard') renderDash(); }catch(e){}
+}
+// 🎨 คิวเปลี่ยนอิโมจิห้อง — ทีละงาน เว้นจังหวะ (Discord จำกัดความถี่) · งานที่ไม่ผูกห้องข้ามเงียบ ๆ
+const _emojiQ=[]; let _emojiBusy=false;
+const _emojiPending=()=>getProjects().filter(p=>p&&p.autoPaid&&!p.autoPaid.off&&p.projStatus==='paid'&&p.discordCategoryName&&!String(p.discordCategoryName).startsWith('🟢'));
+function _emojiEnqueue(ids){ ids.forEach(id=>{ if(!_emojiQ.some(x=>x.id===id)) _emojiQ.push({id,n:0}); }); _emojiRun(); }
+async function _emojiRun(){
+  if(_emojiBusy) return; _emojiBusy=true;
+  let ok=0, fail=0;
+  try{
+    while(_emojiQ.length){
+      const x=_emojiQ.shift(), r=await syncProjStatusEmoji(x.id, false, true);
+      if(r==='ok') ok++;
+      else if(r==='rate' && x.n<6){ _emojiQ.push({id:x.id,n:x.n+1}); await new Promise(z=>setTimeout(z,60000)); continue; }
+      else if(r==='fail'||r==='rate') fail++;
+      if(_emojiQ.length && r!=='skip') await new Promise(z=>setTimeout(z,2500));
+    }
+  } finally { _emojiBusy=false; }
+  if(ok||fail) toast('🎨 เปลี่ยนอิโมจิห้อง Discord แล้ว '+ok+' งาน'+(fail?' · ไม่สำเร็จ '+fail+' งาน (กดทำต่อได้ที่หน้าคิวจ่ายเงิน)':''), fail?'warn':'info');
+  try{ if(fail) _renderPaidRestoreBanner(); }catch(e){}
 }
 // ── ค่าใช้จ่ายบริษัท (นอกเหนือค่าจ้างทีม) — ใช้คำนวณ "กำไรสุทธิ" ──
 function getCompanyExpenses(){ const v = ls('company_expenses'); return Array.isArray(v) ? v : []; }
@@ -12410,52 +12461,22 @@ function renderDash(){
   const today=new Date();today.setHours(0,0,0,0);
   // 💰 ตัวเลขการเงินทั้งหมดมาจากฟังก์ชันกลางชุดเดียว (getProjectFinance) — หน้าอื่นใช้ตัวเดียวกัน
   const F = sumProjectFinance(projs);
-  const revenue = F.received;            // รายรับจริง (ลูกค้าจ่ายแล้วเท่านั้น)
-  const revenuePending = F.outstanding;  // ค้างเก็บจากลูกค้า
-  const paid = F.expensePaid;            // จ่ายทีมไปแล้ว
-  const pending = F.expensePending;      // ค้างจ่ายทีม
-  const profit = F.profitBilled;         // กำไรทั้งหมด = ยอดตามบิลทุกงาน − ค่าจ้างทีมทั้งหมด (ไม่ติดลบเพราะรอเก็บเงิน)
-  const companyExp = sumCompanyExpenses();
-  const netProfit = profit - companyExp; // กำไรสุทธิ = กำไรทั้งหมด − ค่าใช้จ่ายบริษัท
+  const M = _finModel(projs, true);
   const pendingWorkers=[];
   projs.forEach(p=>{
     if(p.projStatus === 'cancelled') return;
     (p.workers||[]).forEach(w=>{ if(w.status!=='paid') pendingWorkers.push({proj:p,worker:w}); });
   });
-  const totalRevenue = F.billed;
-  const paidCount = projs.reduce((a,p) => a + (p.workers||[]).filter(w=>w.status==='paid').length, 0);
-  const projCancelled = projs.filter(p => p.projStatus === 'cancelled').length;
-  const projActive = projs.length - projCancelled;
   const urgent=projs.filter(p=>{if(!p.deadline)return false;const dl=new Date(p.deadline);dl.setHours(0,0,0,0);const diff=Math.ceil((dl-today)/(864e5));return diff>=0&&diff<=7}).sort((a,b)=>new Date(a.deadline)-new Date(b.deadline));
-  // 💳 การ์ด 4 ใบ (ตามที่เจ้าของกำหนด): ยอดบิล → เก็บแล้ว → ค่าจ้างทีม → สรุปกำไร
-  const cash = revenue - paid; // เงินสดตอนนี้ = เงินลูกค้าที่เข้าแล้ว − ที่จ่ายทีมไปแล้ว
+  // 💳 4 ช่อง (เจ้าของอนุมัติ ธ.ค. 2569): เงินคงเหลือ · รอเก็บจริง · ค้างจ่ายทีม · กำไร — กดดูว่ามาจากงานไหน
   const _dsEl=document.getElementById('dash-stats');
   _dsEl.style.display='';
-  _dsEl.innerHTML=`
-    <div class="stat-card" onclick="nav('projects')" title="มูลค่างานทุกโปรเจกต์ตามบิล (ไม่นับงานที่ยกเลิก)">
-     <span class="stat-icon">🧾</span>
-     <div class="stat-label">ยอดตามบิลทั้งหมด</div>
-     <div class="stat-value">${fmtB(totalRevenue)}</div>
-     <div class="stat-delta">${projActive} โปรเจกต์${projCancelled?' · ยกเลิก '+projCancelled:''}</div>
-    </div>
-    <div class="stat-card" onclick="openRevenueBreakdown()" title="เงินที่ลูกค้าจ่ายมาแล้วจริงเท่านั้น — ไม่นับงานที่ยังไม่ได้เก็บเงิน">
-     <span class="stat-icon">💰</span>
-     <div class="stat-label">เก็บเงินแล้ว</div>
-     <div class="stat-value" style="color:var(--green)">${fmtB(revenue)}</div>
-     <div class="stat-delta" style="color:${revenuePending?'var(--orange)':'var(--green)'}">${revenuePending?'รอเก็บอีก '+fmtB(revenuePending)+(F.overdue?' · 🔴 เลยกำหนด '+fmtB(F.overdue):''):'เก็บเงินครบทุกงาน 🎉'}</div>
-    </div>
-    <div class="stat-card" onclick="nav('queue')" title="ค่าจ้างทีมรวมของทุกงาน (หักภาษี ณ ที่จ่ายแล้ว)">
-     <span class="stat-icon">💸</span>
-     <div class="stat-label">ค่าจ้างทีมทั้งหมด</div>
-     <div class="stat-value">${fmtB(F.expense)}</div>
-     <div class="stat-delta"><span style="color:var(--green)">จ่ายแล้ว ${fmtB(paid)}</span> · <span style="color:${pendingWorkers.length?'var(--orange)':'var(--green)'}">ค้างจ่าย ${fmtB(pending)}</span></div>
-    </div>
-    <div class="stat-card" onclick="nav('profit')" title="สรุปกำไร = ยอดบิลทั้งหมด − ค่าจ้างทีมทั้งหมด${companyExp?' − ค่าใช้จ่ายบริษัท '+fmtB(companyExp):''} · เงินสดตอนนี้ = เงินที่เก็บแล้ว − ที่จ่ายทีมไปแล้ว">
-     <span class="stat-icon">📈</span>
-     <div class="stat-label">สรุปกำไร</div>
-     <div class="stat-value" style="color:${netProfit>=0?'var(--green)':'var(--red)'}">${fmtB(netProfit)}</div>
-     <div class="stat-delta" style="color:${cash>=0?'var(--cyan)':'var(--red)'}">เงินสดตอนนี้ ${fmtB(cash)}${companyExp?' · หักค่าใช้จ่ายบริษัทแล้ว':''}</div>
-    </div>`;
+  const _ds=(k,ic,l,v,col,sub)=>`<div class="stat-card" role="button" tabindex="0" onclick="openFinDrill('${k}',1)" onkeydown="if(event.key==='Enter')this.click()" title="กดดูว่ามาจากงานไหน">
+     <span class="stat-icon">${ic}</span><div class="stat-label">${l}</div><div class="stat-value" style="color:var(--${v<0?'red':col})">${fmtB(v)}</div><div class="stat-delta">${sub}</div></div>`;
+  _dsEl.innerHTML=_ds('cash','💵','เงินคงเหลือ',M.cash,'green','เงินเข้าแล้ว หักที่จ่ายไปแล้ว')
+    +_ds('due','💰','รอเก็บจริง',F.outstanding,'orange',F.outstanding?'ตามเก็บได้เลย '+fmtB(M.dueSent):'เก็บเงินครบทุกงาน 🎉')
+    +_ds('owe','💸','ค้างจ่ายทีม',F.expensePending,'orange',F.expensePending?'งานส่งแล้ว '+fmtB(M.oweSent):'จ่ายครบทุกงาน 🎉')
+    +_ds('profit','📈','กำไร',M.profit,'green','ถ้าเก็บและจ่ายครบทุกงาน');
   const urgentEl=document.getElementById('dash-queue');
   urgentEl.innerHTML=urgent.length?urgent.map(p=>{const dl=new Date(p.deadline);dl.setHours(0,0,0,0);const diff=Math.ceil((dl-today)/(864e5));const color=diff<=1?'var(--red)':diff<=3?'var(--orange)':'var(--text2)';
     return`<tr style="cursor:pointer" onclick="openProjDetail('${p.id}')"><td><strong>${projDisp(p)}</strong></td><td style="color:var(--text2);font-size:12px">${p.client||'-'}</td><td style="color:${color};font-weight:700">${diff===0?'🔴 วันนี้':diff+' วัน'}</td><td>${fmtDate(p.deadline)}</td></tr>`}).join('')
@@ -12551,170 +12572,6 @@ function _renderDashPriority(projs, today){
   </div>`;
 }
 
-// ══════════════════════════════════════════════
-// 💰 รายได้รับแล้ว — ดูรายโปรเจกต์ + กำไรแยกตามวันที่กดยืนยันรับเงิน
-//   - กดที่ card "รายได้รับแล้ว" ในหน้า dashboard → เปิด modal นี้
-//   - แสดงทุกโปรเจกต์ที่ client_paid = true · group by client_paid_date
-//   - แต่ละโปรเจกต์: budget (รายรับ), ค่าจ้างทีม (รายจ่าย), กำไร
-//   - ดูได้ทันทีว่าวันไหนรับเงินไปกี่โปรเจกต์ + ได้กำไรเท่าไหร่
-// ══════════════════════════════════════════════
-function openRevenueBreakdown(){
-  const modalId = 'modal-revenue-breakdown';
-  let modal = document.getElementById(modalId);
-  if(!modal){
-    modal = document.createElement('div');
-    modal.id = modalId;
-    modal.className = 'modal-overlay hidden';
-    modal.innerHTML = `
-      <div class="modal" style="width:820px;max-width:96vw;max-height:92vh;display:flex;flex-direction:column">
-        <div class="modal-head" style="padding:14px 18px">
-          <div class="modal-title">💰 รายได้รับแล้ว — รายโปรเจกต์</div>
-          <button class="btn-close" onclick="closeModal('${modalId}')">✕</button>
-        </div>
-        <div class="modal-body" id="revenue-breakdown-body" style="padding:14px 18px;overflow-y:auto;flex:1"></div>
-        <div class="modal-foot" style="padding:12px 18px;display:flex;gap:8px;justify-content:flex-end">
-          <button class="btn btn-outline" onclick="closeModal('${modalId}')">ปิด</button>
-        </div>
-      </div>`;
-    document.body.appendChild(modal);
-  }
-  renderRevenueBreakdown();
-  openModal(modalId);
-}
-
-function renderRevenueBreakdown(){
-  const body = document.getElementById('revenue-breakdown-body');
-  if(!body) return;
-  // เก็บโปรเจกต์ที่ลูกค้าจ่ายแล้ว + แยกตามวันที่จ่าย
-  const projs = getProjects();
-  const items = []; // {p, budget, cost, profit, paidDate}
-  let totalRevenue = 0, totalCost = 0;
-  projs.forEach(p => {
-    if(p.projStatus === 'cancelled') return;
-    const cp = !!ls('client_paid_'+p.id);
-    if(!cp) return; // เฉพาะโปรเจกต์ที่รับเงินแล้ว
-    const budget = p.budget || 0;
-    const cost = (p.workers||[]).reduce((a,w)=>a+(w.amount||0), 0);
-    const profit = budget - cost;
-    const paidDate = ls('client_paid_date_'+p.id) || '— ไม่ระบุวันที่ —';
-    items.push({p, budget, cost, profit, paidDate});
-    totalRevenue += budget;
-    totalCost += cost;
-  });
-  const totalProfit = totalRevenue - totalCost;
-
-  if(!items.length){
-    body.innerHTML = `<div style="text-align:center;padding:48px 20px;color:var(--text2)">
-      <div style="font-size:42px;margin-bottom:10px">💰</div>
-      <div style="font-size:14px;font-weight:700;color:var(--text)">ยังไม่มีโปรเจกต์ที่รับเงินจากลูกค้า</div>
-      <div style="font-size:11.5px;color:var(--text2);margin-top:6px">กดปุ่ม "✅ รับเงินแล้ว" ในหน้าคิวจ่ายเงินเพื่อบันทึก</div>
-    </div>`;
-    return;
-  }
-
-  // จัดกลุ่มตามวันที่
-  const byDate = new Map();
-  items.forEach(it => {
-    if(!byDate.has(it.paidDate)) byDate.set(it.paidDate, []);
-    byDate.get(it.paidDate).push(it);
-  });
-  // เรียงวันที่ใหม่ → เก่า
-  const dateEntries = Array.from(byDate.entries()).sort((a,b) => {
-    // วันที่อยู่ในรูป "30 พ.ค. 2569" → parse ผ่าน Date(b) อาจไม่ได้ ตรง ๆ → ใช้ string sort เป็น fallback
-    const da = _parseThaiDateLoose(a[0]);
-    const db = _parseThaiDateLoose(b[0]);
-    if(da && db) return db.getTime() - da.getTime();
-    return String(b[0]).localeCompare(String(a[0]));
-  });
-
-  // สรุปด้านบน
-  const profitColor = totalProfit >= 0 ? 'var(--green)' : 'var(--red)';
-  const summaryHTML = `<div style="background:linear-gradient(135deg,rgba(0,223,160,.1),rgba(0,223,160,.03));border:1.5px solid rgba(0,223,160,.4);border-radius:11px;padding:13px 16px;margin-bottom:14px">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-        <div>
-          <div style="font-size:10.5px;color:var(--text2);font-weight:700;letter-spacing:.5px;text-transform:uppercase">โปรเจกต์</div>
-          <div style="font-size:18px;font-weight:800;color:#fff">${items.length}</div>
-        </div>
-        <div style="width:1px;height:34px;background:rgba(255,255,255,.15)"></div>
-        <div>
-          <div style="font-size:10.5px;color:var(--text2);font-weight:700;letter-spacing:.5px;text-transform:uppercase">รายรับรวม</div>
-          <div style="font-size:18px;font-weight:800;color:var(--green)">${fmtB(totalRevenue)}</div>
-        </div>
-        <div style="width:1px;height:34px;background:rgba(255,255,255,.15)"></div>
-        <div>
-          <div style="font-size:10.5px;color:var(--text2);font-weight:700;letter-spacing:.5px;text-transform:uppercase">ค่าจ้างทีม</div>
-          <div style="font-size:18px;font-weight:800;color:var(--orange)">${fmtB(totalCost)}</div>
-        </div>
-        <div style="width:1px;height:34px;background:rgba(255,255,255,.15)"></div>
-        <div>
-          <div style="font-size:10.5px;color:var(--text2);font-weight:700;letter-spacing:.5px;text-transform:uppercase">กำไรรวม</div>
-          <div style="font-size:18px;font-weight:800;color:${profitColor}">${fmtB(totalProfit)}</div>
-        </div>
-      </div>
-    </div>
-  </div>`;
-
-  // กลุ่มตามวัน
-  const groupsHTML = dateEntries.map(([dateKey, group]) => {
-    const gRev = group.reduce((a,it)=>a+it.budget, 0);
-    const gCost = group.reduce((a,it)=>a+it.cost, 0);
-    const gProfit = gRev - gCost;
-    const gProfitColor = gProfit >= 0 ? 'var(--green)' : 'var(--red)';
-    const rows = group.map(it => {
-      const pColor = it.profit >= 0 ? 'var(--green)' : 'var(--red)';
-      return `<div onclick="closeModal('modal-revenue-breakdown');openProjDetail('${it.p.id}')" style="cursor:pointer;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:10px;padding:9px 12px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.04);border-radius:7px;margin-top:5px;align-items:center;transition:background .15s" onmouseover="this.style.background='rgba(0,180,255,.06)'" onmouseout="this.style.background='rgba(0,0,0,.18)'">
-        <div style="min-width:0">
-          <div style="font-size:12.5px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.p.name}</div>
-          <div style="font-size:10.5px;color:var(--text2);margin-top:2px">${it.p.client || '— ไม่ระบุลูกค้า —'}</div>
-        </div>
-        <div style="text-align:right">
-          <div style="font-size:9.5px;color:var(--text2);font-weight:600;letter-spacing:.5px;text-transform:uppercase">รายรับ</div>
-          <div style="font-size:13px;font-weight:700;color:var(--green)">${fmtB(it.budget)}</div>
-        </div>
-        <div style="text-align:right">
-          <div style="font-size:9.5px;color:var(--text2);font-weight:600;letter-spacing:.5px;text-transform:uppercase">รายจ่าย</div>
-          <div style="font-size:13px;font-weight:700;color:var(--orange)">${fmtB(it.cost)}</div>
-        </div>
-        <div style="text-align:right">
-          <div style="font-size:9.5px;color:var(--text2);font-weight:600;letter-spacing:.5px;text-transform:uppercase">กำไร</div>
-          <div style="font-size:13.5px;font-weight:800;color:${pColor}">${fmtB(it.profit)}</div>
-        </div>
-      </div>`;
-    }).join('');
-    return `<div style="background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:11px 13px;margin-bottom:10px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span style="font-size:15px">📅</span>
-          <div style="font-size:13.5px;font-weight:800;color:var(--accent2)">${dateKey}</div>
-          <span style="font-size:11px;color:var(--text2);font-weight:600">· ${group.length} โปรเจกต์</span>
-        </div>
-        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:11px">
-          <span style="color:var(--text2)">รายรับ <strong style="color:var(--green)">${fmtB(gRev)}</strong></span>
-          <span style="color:var(--text2)">รายจ่าย <strong style="color:var(--orange)">${fmtB(gCost)}</strong></span>
-          <span style="color:var(--text2)">กำไร <strong style="color:${gProfitColor}">${fmtB(gProfit)}</strong></span>
-        </div>
-      </div>
-      ${rows}
-    </div>`;
-  }).join('');
-
-  body.innerHTML = summaryHTML + `<div style="font-size:11px;color:var(--text2);margin-bottom:8px">💡 กดที่ชื่อโปรเจกต์เพื่อดูรายละเอียดเต็ม · เรียงตามวันที่กดยืนยันรับเงิน (ใหม่ → เก่า)</div>` + groupsHTML;
-}
-
-// แปลงวันที่ไทยเช่น "30 พ.ค. 2569" → Date · ถ้าแปลงไม่ได้คืน null
-function _parseThaiDateLoose(s){
-  if(!s) return null;
-  const TM = {'ม.ค.':0,'ก.พ.':1,'มี.ค.':2,'เม.ย.':3,'พ.ค.':4,'มิ.ย.':5,'ก.ค.':6,'ส.ค.':7,'ก.ย.':8,'ต.ค.':9,'พ.ย.':10,'ธ.ค.':11};
-  const m = String(s).match(/(\d{1,2})\s+(\S+)\s+(\d{4})/);
-  if(!m) return null;
-  const day = parseInt(m[1]);
-  const mon = TM[m[2]];
-  let year = parseInt(m[3]);
-  if(year > 2400) year -= 543; // พ.ศ. → ค.ศ.
-  if(mon === undefined) return null;
-  return new Date(year, mon, day);
-}
 
 // ══════════════════════════════════════════════
 // TRACK WORK
@@ -12996,7 +12853,7 @@ function renderTrkCalendar() {
         if(!card || !card.projId) return null;
         return (getProjects()||[]).find(x => x.id === card.projId) || null;
       })() : null;
-      const isProjDone = linkedProj?.projStatus === 'done';
+      const isProjDone = ['done','paid'].includes(linkedProj?.projStatus);
       const isProjCancelled = linkedProj?.projStatus === 'cancelled';
 
       // Frame color override if project is done
@@ -13229,7 +13086,7 @@ function renderTrkBoard(){
     let createdCount = 0;
     allProjs.forEach(p=>{
       if(!p || !p.id) return;
-      if(p.projStatus === 'done' || p.projStatus === 'cancelled') return;
+      if(['done','paid','cancelled'].includes(p.projStatus)) return;
       if(existingProjIds.has(p.id)) return;
       if(ls('_dismissed_trk_'+p.id)) return;
       const newCard = {
@@ -13394,7 +13251,7 @@ function renderTrkChipSelectorHTML(cards, projMap){
       : daysLeft===0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(255,64,64,.15);color:var(--red);font-weight:700">วันนี้!</span>`
       : daysLeft<=3 ? `<span style="font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(255,158,0,.15);color:var(--orange);font-weight:700">${daysLeft} วัน</span>`
       : '';
-    const isDoneProj = p?.projStatus==='done';
+    const isDoneProj = ['done','paid'].includes(p?.projStatus);
     const isCancelled = p?.projStatus==='cancelled';
     const projIcon = isDoneProj?'✅':isCancelled?'❌':'📁';
     const opacityStyle = (isDoneProj||isCancelled) ? 'opacity:.6' : '';
@@ -13495,6 +13352,7 @@ async function trkToggleProjectDone(projId){
   const p = projs.find(x => x.id === projId);
   if(!p){ toast('ไม่พบโปรเจกต์','error'); return; }
 
+  if(p.projStatus==='paid'){ toast('งานนี้จ่ายเงินแล้ว — เปลี่ยนสถานะได้ที่หน้าโปรเจกต์','info'); return; }
   const isCurrentlyDone = p.projStatus === 'done';
   const newStatus = isCurrentlyDone ? 'active' : 'done';
 
@@ -15423,7 +15281,7 @@ function renderProjects(){
   // 📅 ชิป "ส่งวันนี้" — deadline ตรงกับวันนี้ (ไม่รวมงานเสร็จ/ยกเลิก)
   const _t0=new Date(); _t0.setHours(0,0,0,0);
   const _isDueToday=p=>{
-    if(p.projStatus==='done'||p.projStatus==='cancelled') return false;
+    if(p.projStatus==='done'||p.projStatus==='paid'||p.projStatus==='cancelled') return false;
     let dl=p.deadline||''; if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dl)) dl=thaiToIso(dl)||dl;
     const d=dl?new Date(dl):null; if(!d||isNaN(d)) return false;
     d.setHours(0,0,0,0); return d.getTime()===_t0.getTime();
@@ -15496,12 +15354,12 @@ function renderProjList(){
       // Type filter
       if(selectedType!=='all'&&p.type!==selectedType)return false;
       // 🔥 Quick filter: งานที่ยังไม่จบ (ยังไม่เริ่ม/กำลังทำ — ไม่รวมเสร็จ/ยกเลิก)
-      if(selectedProjStatusQ==='active'&&(p.projStatus==='done'||p.projStatus==='cancelled'))return false;
+      if(selectedProjStatusQ==='active'&&['done','paid','cancelled'].includes(p.projStatus))return false;
       // 💸 Pay filter: จ่ายครบ/จ่ายบางส่วน/ยังไม่จ่าย
       if(selectedPayStatusQ!=='all'&&_projPayState(p)!==selectedPayStatusQ)return false;
       // 📅 ส่งวันนี้: deadline ตรงกับวันนี้ (ไม่รวมเสร็จ/ยกเลิก)
       if(selectedDueTodayQ==='today'){
-        if(p.projStatus==='done'||p.projStatus==='cancelled')return false;
+        if(['done','paid','cancelled'].includes(p.projStatus))return false;
         let _dl=p.deadline||''; if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(_dl)) _dl=thaiToIso(_dl)||_dl;
         const _d=_dl?new Date(_dl):null; if(!_d||isNaN(_d))return false;
         _d.setHours(0,0,0,0);
@@ -15536,7 +15394,7 @@ function renderProjList(){
         if(dl&&!isNaN(dl)){
           dl.setHours(0,0,0,0);
           const diff=Math.ceil((dl-today)/(864e5));
-          const isDone=p.projStatus==='done'||p.projStatus==='cancelled';
+          const isDone=['done','paid','cancelled'].includes(p.projStatus);
           const color=isDone?'var(--green)':diff<0?'var(--red)':diff<=3?'var(--orange)':'var(--text2)';
           const prefix=isDone?'✅ ':diff<0?'⚠️ ':'';
           dlHtml='<span style="color:'+color+'">'+prefix+fmtDate(p.deadline)+'</span>';
@@ -15570,6 +15428,7 @@ function renderProjList(){
             +'<span style="font-weight:600;color:var(--accent2)">'+((p.name&&p.name!==projCode(p))?p.name:'')+'</span>'
             +(p.isAdvancePaid?'<span title="บริษัทสำรองจ่ายทีมไปก่อนแล้ว" style="margin-left:6px;font-size:10px;padding:2px 9px;border-radius:8px;background:rgba(255,158,0,.18);color:var(--orange);font-weight:800;border:1px solid rgba(255,158,0,.4)">💸 สำรองจ่าย</span>':'')
             +'</div>'
+          +(_autoPaidBadge(p)?'<div style="margin:3px 0 0 -6px">'+_autoPaidBadge(p)+'</div>':'')
           +((p.duration||p.episodes)?'<div style="font-size:10px;color:var(--text2);margin-top:2px">⏱️ ความยาว '+(p.duration?esc(String(p.duration))+' นาที':'')+((p.duration&&p.episodes)?' · ':'')+(p.episodes?esc(String(p.episodes))+' ตอน':'')+'</div>':'')
           +'<div data-presence-proj="'+pid+'" style="margin-top:2px;display:inline-flex;gap:4px;flex-wrap:wrap">'+presenceBadgeHTML(pid)+'</div>'
           +(roleBadges?'<div data-rcbox="'+esc(pid)+'" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+roleBadges+'</div>':'')
@@ -16104,7 +15963,7 @@ let formIncome = [];
 function initFormIncome(p){
   formIncome = (p && Array.isArray(p.income)) ? JSON.parse(JSON.stringify(p.income)) : [];
   // โปรเจกต์เก่าที่เคยกดปุ่ม "รับเงินจากลูกค้าแล้ว" → ตั้งงวดแรกให้อัตโนมัติ (ครั้งเดียว ไม่ทับของเดิม)
-  if(!formIncome.length && p && p.id && ls('client_paid_'+p.id)){
+  if(!formIncome.length && p && p.id && ls('client_paid_'+p.id) && !(p.autoPaid && p.autoPaid.client)){
     const d = ls('client_paid_date_'+p.id);
     formIncome = [{ id:'IN'+Date.now(), label:'ยอดเต็ม (บันทึกไว้เดิม)', amount:p.budget||0,
                     dueDate:p.deadline||'', paidAt:_thaiDateToIso(d) || (p.deadline||new Date().toISOString().split('T')[0]),
@@ -16584,7 +16443,7 @@ function renderAssign(){
     const code=(p.clientCode||'').toUpperCase();
     if(code && !codeColors[code]){ codeColors[code]=palette[ci++%palette.length]; }
     const cc=codeColors[code]||'var(--border2)';
-    const overdue=p.deadline && p.deadline<todayIso && p.projStatus!=='done';
+    const overdue=p.deadline && p.deadline<todayIso && !['done','paid'].includes(p.projStatus);
     const secId='askey-'+ri;
     const unitHint=_arUnitHint(p);
     const dlChips=_ASSIGN_PHASES.map(([k,l])=>{
@@ -17094,7 +16953,7 @@ async function saveProject(){
     //    กันบั๊ก: แก้ฟอร์มงาน (เดทไลน์/งบ/คน) แล้วห้อง+โพสต์ที่ผูกไว้หายหมด → ระบบหลอกว่า "ยังไม่ได้สร้างห้อง"
     ['discordChannelId','discordChannelName','discordCategoryName','discordCategoryId','discordTalkId',
      'discordMsgId','discordMsgIds','discordPrivate','roomPosts','postDraft','postTplId',
-     'driveFolderId','driveFolderLink','allocDone','income',
+     'driveFolderId','driveFolderLink','allocDone','income','autoPaid',
      'driveFolderName','driveSharedAt','scriptLink','scriptName','discordReadOnly','discordRoomMembers','deductions','deadlineTime','recheck'].forEach(k=>{
       if(existing && existing[k]!==undefined && proj[k]===undefined) proj[k]=existing[k];
     });
@@ -17430,7 +17289,7 @@ function renderViewProjectTOC(currentId){
     const active = (p.id === currentId);
     const sd = p.startDate || p.date;
     const sdTxt = sd ? new Date(sd).toLocaleDateString('th-TH',{day:'numeric',month:'short'}) : '';
-    const statusLbl = p.projStatus==='done' ? '✓' : p.projStatus==='cancelled' ? '✕' : '';
+    const statusLbl = (p.projStatus==='done'||p.projStatus==='paid') ? '✓' : p.projStatus==='cancelled' ? '✕' : '';
     return `<div onclick="navViewProjectTo('${p.id}')" class="toc-item" style="padding:8px 10px;border-radius:7px;cursor:pointer;margin-bottom:3px;background:${active?'rgba(0,180,255,.12)':'transparent'};border-left:3px solid ${active?'var(--accent2)':'transparent'};transition:background .1s">
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:12px;font-weight:${active?'800':'600'};color:${active?'var(--accent2)':'var(--text)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${p.name||''}">${p.name||'—'}</span>
@@ -18172,7 +18031,7 @@ function renderPaymentHistory(){
     const rows=ws.map(w=>{const s=getStaffById(w.id);const pre=(w.slot||'').split('-')[0];const lbl={dub:'🎤 พากย์',adp:'✍️ บท',mix:'🎧 มิกซ์',qc:'✅ QC',sub:'🎬 ซับ/วิดีโอ',mgr:'🗂️ จัดการ'}[pre]||'';return `<div style="display:flex;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid rgba(255,255,255,.05)"><div style="flex:1;font-size:12px">${s.nickname||s.name} <span style="font-size:10px;color:var(--text2)">${lbl}</span></div>${w.voucherNo?`<span style="font-size:10px;color:var(--text2)">${w.voucherNo}</span>`:''}<div style="font-size:13px;font-weight:700;color:var(--accent2)">${fmtB(w.amount||0)}</div><span style="font-size:10px;padding:1px 8px;border-radius:20px;background:rgba(0,223,160,.1);color:#00DFA0;border:1px solid rgba(0,223,160,.2)">จ่ายแล้ว</span></div>`;}).join('');
     return `<div style="background:var(--card);border:1px solid rgba(0,223,160,.2);border-radius:12px;margin-bottom:10px;overflow:hidden">
       <div style="padding:13px 16px;display:flex;align-items:center;gap:12px;cursor:pointer" onclick="toggleEl('ph-body-${p.id}','ph-chv-${p.id}')">
-        <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">${projDisp(p)} <span style="font-size:10px;padding:2px 9px;border-radius:20px;background:rgba(0,223,160,.12);color:#00DFA0;font-weight:700;border:1px solid rgba(0,223,160,.25)">✅ จ่ายครบ</span></div><div style="font-size:11px;color:var(--text2);margin-top:2px">${p.client||'—'} · จ่ายล่าสุด ${lpTxt}</div></div>
+        <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">${projDisp(p)} <span style="font-size:10px;padding:2px 9px;border-radius:20px;background:rgba(0,223,160,.12);color:#00DFA0;font-weight:700;border:1px solid rgba(0,223,160,.25)">✅ จ่ายครบ</span></div><div style="font-size:11px;color:var(--text2);margin-top:2px">${p.client||'—'} · จ่ายล่าสุด ${lpTxt} ${_autoPaidBadge(p)}</div></div>
         <div style="text-align:right;flex-shrink:0"><div style="font-size:16px;font-weight:800;color:var(--green)">${fmtB(tot)}</div><div style="font-size:10px;color:var(--text2)">${ws.length} คน</div></div>
         <span id="ph-chv-${p.id}" style="font-size:11px;color:var(--text2);flex-shrink:0">▼</span>
       </div>
@@ -18642,7 +18501,8 @@ function renderQueue() {
       (_confirmCart.size && !(clientPaid && !_rej.length && !_toBox.length && _inBox.length)) ? {t:`📤 เปิดกล่อง · ส่งใบยืนยันยอด (${_confirmCart.size})`, js:'openConfirmCart()'} : null,
       (!clientPaid && _conf.length) ? {t:`💸 จ่ายทีมก่อนลูกค้าจ่าย (${_conf.length})`, js:`qPayAll('${p.id}')`} : null,
       'hr',
-      (clientPaid && _live.length) ? {t:'↩️ เปลี่ยนเป็นลูกค้ายังไม่จ่าย', js:`toggleClientPaid('${p.id}')`, danger:1} : null,
+      (!clientPaid && !_live.length) ? {t:'💰 บันทึกว่าลูกค้าจ่ายแล้ว', js:`toggleClientPaid('${p.id}')`} : null,
+      clientPaid ? {t:'↩️ เปลี่ยนเป็นลูกค้ายังไม่จ่าย', js:`toggleClientPaid('${p.id}')`, danger:1} : null,
       cancelableCount ? {t:`🚫 ยกเลิกใบยืนยันทั้งกลุ่ม (${cancelableCount})`, js:`cancelConfirmAll('${p.id}')`, danger:1} : null,
       approvedCount ? {t:`↩️ ยกเลิกอนุมัติทั้งกลุ่ม (${approvedCount})`, js:`qRevertApproveAll('${p.id}')`, danger:1} : null,
     ]);
@@ -18742,7 +18602,7 @@ function renderQueue() {
           <div class="qgroup-title" style="flex:1">
             <div style="font-weight:800;font-size:15px;display:flex;align-items:center;gap:7px;flex-wrap:wrap">${projCode(p)?`<span style="font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:6px;background:rgba(21,101,255,.18);color:var(--accent2);border:1px solid rgba(21,101,255,.35)">${esc(projCode(p))}</span>`:''}<span>${esc(p.name&&p.name!==projCode(p)?p.name:(projCode(p)?'':(p.name||'(ไม่มีชื่อ)')))}</span></div>
             <div style="font-size:11px;color:var(--text2);margin-top:3px">
-              ${p.client||''}${p.type?' · '+p.type:''} ${p.deadline?'· Deadline: '+fmtDate(p.deadline):''} · ${clientChip}
+              ${p.client||''}${p.type?' · '+p.type:''} ${p.deadline?'· Deadline: '+fmtDate(p.deadline):''} · ${clientChip} ${_autoPaidBadge(p)}
               ${currentUser?.role==='admin'?`<label onclick="event.stopPropagation()" title="บริษัทควักเงินสำรองจ่ายทีมไปก่อน (ก่อนลูกค้าจ่าย)" style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 8px;border-radius:8px;cursor:pointer;border:1px solid ${p.isAdvancePaid?'rgba(255,158,0,.55)':'var(--border2)'};color:${p.isAdvancePaid?'var(--orange)':'var(--text2)'};font-weight:${p.isAdvancePaid?800:500}"><input type="checkbox" ${p.isAdvancePaid?'checked':''} onchange="qToggleAdvance('${p.id}',this.checked)" style="margin:0"> 💸 บ.สำรองจ่าย</label>`:''}
             </div>
           </div>
@@ -18815,24 +18675,27 @@ function _paidRestoreCandidates(){
   });
   return [...seen.values()];
 }
-// 🧾 งานที่ยังไม่ได้บันทึกว่าลูกค้าจ่าย (ยอดเก็บเงินแล้วจึงต่ำกว่าจริง)
+// 🧾 งานที่จ่ายทีมครบแล้วแต่ยังไม่ปิดยอด + งานที่ลูกค้ายังไม่จ่าย · why = เหตุผลที่ระบบไม่ติ๊กให้เอง
 function _clientUnpaidList(){
-  return getProjects().filter(p=>p.projStatus!=='cancelled' && (p.budget||0)>0).map(p=>{
-    const f=getProjectFinance(p), ws=(p.workers||[]).filter(w=>(w.amount||0)>0), nPaid=ws.filter(w=>w.status==='paid').length;
-    return {p,f,nW:ws.length,nPaid,teamDone:ws.length>0&&nPaid===ws.length};
-  }).filter(x=>x.f.received < x.f.billed);
+  return getProjects().filter(p=>p && p.projStatus!=='cancelled').map(p=>{
+    const f=getProjectFinance(p), ws=(p.workers||[]).filter(w=>w&&getStaffById(w.id)), nPaid=ws.filter(w=>w.status==='paid').length, teamDone=_isProjectFullyPaid(p);
+    const why = p.isAdvancePaid?'บ.สำรองจ่าย' : (p.autoPaid&&p.autoPaid.off)?'ท่านแก้สถานะเองไว้' : !ws.length?'ยังไม่มีทีมงาน'
+      : ws.some(w=>w.holdPay&&w.status!=='paid')?'มีงวดที่พักไว้' : !teamDone?'ยังจ่ายทีมไม่ครบ' : '';
+    return {p,f,nW:ws.length,nPaid,teamDone,why,gap:Math.max(0,f.billed-f.received),auto:!why};
+  }).filter(x=>x.gap>0 || (x.auto && !x.p.autoPaid && (x.p.projStatus!=='paid' || !ls('client_paid_'+x.p.id))));
 }
 function _renderPaidRestoreBanner(){
   const list=document.getElementById('queue-list'); if(!list) return;
   let b=document.getElementById('queue-restore-banner');
   if(!b){ b=document.createElement('div'); b.id='queue-restore-banner'; list.parentNode.insertBefore(b,list); }
   if(currentUser?.role!=='admin'){ b.innerHTML=''; return; }
-  const c=_paidRestoreCandidates(), u=_clientUnpaidList().filter(x=>x.teamDone);
+  const c=_paidRestoreCandidates(), u=_clientUnpaidList().filter(x=>x.auto), em=_emojiBusy?[]:_emojiPending();
   const box=(col,ic,t,sub,btn,fn)=>`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:10px;border-radius:12px;background:${col}1a;border:1px solid ${col}77">
       <span style="font-size:20px">${ic}</span><div style="flex:1;min-width:220px"><div style="font-weight:800;color:${col}">${t}</div><div style="font-size:12px;color:var(--text2)">${sub}</div></div>
       <button class="btn btn-blue btn-sm" onclick="${fn}">${btn}</button></div>`;
   b.innerHTML=(c.length?box('#FF9E00','🩹',`พบ ${c.length} รายการที่เคยออกใบสำคัญจ่ายแล้ว แต่กลับมาอยู่ในคิว`,'เกิดจากระบบเก่า (ปลดติ๊ก "ลูกค้าจ่ายแล้ว" แล้วสถานะจ่ายของทีมถูกดึงกลับ) · ตรวจแล้วกดกู้คืน','ตรวจ & กู้คืน','openPaidRestore()'):'')
-    +(u.length?box('#00B4FF','🧾',`${u.length} งานจ่ายทีมครบแล้ว แต่ยังไม่ได้บันทึกว่าลูกค้าจ่าย`,'ยอด "เก็บเงินแล้ว" บนหน้าแรกเลยต่ำกว่าจริง · ตรวจแล้วบันทึกทีละหลายงานได้','บันทึกรับเงินลูกค้า','openClientPaidBulk()'):'');
+    +(u.length?box('#00B4FF','🧾',`${u.length} งานจ่ายทีมครบแล้ว แต่ยังไม่ได้ปิดยอดลูกค้า`,'ยอด "รอเก็บ" และเงินคงเหลือเลยผิดจากความจริง · กดดูรายการและยอดก่อน/หลัง แล้วค่อยยืนยัน','ปรับย้อนหลังทั้งหมด','openClientPaidBulk()'):'')
+    +(em.length?box('#9B6FFF','🎨',`${em.length} งานยังไม่ได้เปลี่ยนอิโมจิห้องเป็น 🟢`,'ปิดเว็บไปก่อนทำเสร็จ หรือ Discord ไม่ตอบ · ระบบจะทยอยเปลี่ยนให้','ทำต่อ',"_emojiEnqueue(_emojiPending().map(p=>p.id));toast('🎨 กำลังทยอยเปลี่ยนอิโมจิห้อง','info')"):'');
 }
 function openPaidRestore(){
   const c=_paidRestoreCandidates();
@@ -18864,32 +18727,59 @@ async function applyPaidRestore(){
   toast(`🩹 กู้คืนแล้ว ${ok} รายการ${fail?' · ไม่สำเร็จ '+fail:''}`, fail?'warn':'success');
   try{ renderQueue(); }catch(e){} try{ updateQueueBadge(); }catch(e){}
 }
+const _PST_LABEL={notstarted:'ยังไม่เริ่ม',active:'ยังไม่เริ่ม',inprogress:'กำลังทำ',done:'เสร็จแล้ว',paid:'จ่ายเงินแล้ว',cancelled:'ยกเลิก'};
 function openClientPaidBulk(){
-  const u=_clientUnpaidList().sort((a,b)=>(b.teamDone-a.teamDone)||String(a.p.deadline||'').localeCompare(String(b.p.deadline||'')));
+  if(currentUser?.role!=='admin') return;
+  const u=_clientUnpaidList().sort((a,b)=>(b.auto-a.auto)||String(a.p.deadline||'').localeCompare(String(b.p.deadline||'')));
   if(!u.length){ toast('ทุกงานบันทึกรับเงินลูกค้าครบแล้ว ✅','success'); return; }
   window._cpCands=u;
-  const rows=u.map((x,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--border2);cursor:pointer">
-      <input type="checkbox" class="cp-chk" data-i="${i}" ${x.teamDone?'checked':''} style="margin-top:3px">
+  const row=(x,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--border2);cursor:pointer">
+      <input type="checkbox" class="cp-chk" data-i="${i}" ${x.auto?'checked':''} onchange="_cpPreview()" style="margin-top:3px">
       <div style="flex:1;min-width:0"><div style="font-weight:700">${esc(projDisp(x.p))} <span style="color:var(--text2);font-weight:400">· ${esc(x.p.client||'')}</span></div>
-        <div style="font-size:11.5px;color:var(--text2)">บิล ${fmtB(x.f.billed)} · บันทึกรับแล้ว ${fmtB(x.f.received)} · ทีม: ${x.teamDone?'<span style="color:var(--green)">จ่ายครบ '+x.nPaid+'/'+x.nW+'</span>':'จ่ายแล้ว '+x.nPaid+'/'+x.nW}</div></div></label>`).join('');
-  _tagOverlayShow('🧾 บันทึกว่าลูกค้าจ่ายแล้ว (ทีละหลายงาน)', `<div style="font-size:12px;color:var(--text2);margin-bottom:8px;line-height:1.6">ติ๊กงานที่ลูกค้าโอนเงินครบแล้ว · ติ๊กไว้ให้ก่อนเฉพาะงานที่จ่ายทีมครบแล้ว — ตรวจอีกรอบก่อนกดบันทึก</div>
-    <div>${rows}</div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn btn-outline btn-sm" onclick="document.getElementById('tag-overlay')?.remove()">ยกเลิก</button>
-    <button class="btn btn-blue btn-sm" onclick="applyClientPaidBulk()">✅ บันทึกว่าลูกค้าจ่ายแล้ว</button></div>`, 640);
+        <div style="font-size:11.5px;color:var(--text2);line-height:1.6">เงินลูกค้าเข้า ${fmtB(x.f.received)} → <b style="color:var(--green)">${fmtB(x.f.received+x.gap)}</b> · จ่ายทีม ${x.nPaid}/${x.nW} คน${x.auto?(x.p.projStatus!=='paid'?` · สถานะ ${_PST_LABEL[x.p.projStatus||'notstarted']||esc(x.p.projStatus)} → <b>จ่ายเงินแล้ว</b>`:''):` · <span style="color:var(--orange)">${x.why}</span>`}</div></div>
+      <div style="font-weight:800;white-space:nowrap;color:var(--accent2)">+${fmtB(x.gap)}</div></label>`;
+  const A=u.map(row).slice(0,u.filter(x=>x.auto).length), B=u.map(row).slice(A.length);
+  _tagOverlayShow('🧾 ปรับย้อนหลัง: งานที่จ่ายทีมครบแล้ว', `<div style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.6">งานที่ติ๊กไว้ ระบบจะบันทึกว่าลูกค้าจ่ายครบ เปลี่ยนสถานะเป็น "จ่ายเงินแล้ว" และทยอยเปลี่ยนอิโมจิห้องเป็น 🟢 · งานไหนไม่ใช่ เอาติ๊กออกก่อนยืนยัน</div>
+    <div id="cp-preview"></div>
+    ${A.length?`<div style="font-weight:800;margin:12px 0 2px">ระบบจะปรับให้ (${A.length} งาน)</div>${A.join('')}`:'<div style="padding:14px 0;color:var(--text2)">ไม่มีงานที่ระบบต้องปรับให้</div>'}
+    ${B.length?`<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">ไม่ปรับให้ (${B.length} งาน) — กดดูเหตุผล</summary><div style="font-size:11.5px;color:var(--text2);margin:4px 0">ถ้าลูกค้าจ่ายครบแล้วจริง ติ๊กเองได้ · จะบันทึกแค่ "ลูกค้าจ่ายแล้ว" ไม่เปลี่ยนสถานะงาน</div>${B.join('')}</details>`:''}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;position:sticky;bottom:-14px;background:var(--card);padding:10px 0"><button class="btn btn-outline btn-sm" onclick="document.getElementById('tag-overlay')?.remove()">ยกเลิก</button>
+    <button class="btn btn-blue btn-sm" id="cp-go" onclick="applyClientPaidBulk()">✅ ยืนยันปรับย้อนหลัง</button></div>`, 720);
+  _cpPreview();
 }
-function applyClientPaidBulk(){
-  const u=window._cpCands||[], pick=[...document.querySelectorAll('.cp-chk:checked')].map(e=>u[+e.dataset.i]).filter(Boolean);
-  if(!pick.length){ toast('ยังไม่ได้เลือกงาน','warn'); return; }
-  pick.forEach(x=>{
-    const pid=x.p.id, last=(x.p.workers||[]).map(w=>w.paidAt).filter(Boolean).sort().pop();
-    const d=(last?new Date(last):new Date()).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
-    ls('client_paid_'+pid, true); ls('client_paid_date_'+pid, d);
-    if(_fbDatabase){ _fbDatabase.ref('misc/cpaid_'+pid).set(true).catch(()=>{}); _fbDatabase.ref('misc/cpaid_date_'+pid).set(d).catch(()=>{}); }
-  });
-  try{ logAudit('client.paid.bulk','ระบบ','บันทึกลูกค้าจ่ายแล้ว '+pick.length+' งาน'); }catch(e){}
+function _cpPicked(){ const u=window._cpCands||[]; return [...document.querySelectorAll('.cp-chk:checked')].map(e=>u[+e.dataset.i]).filter(Boolean); }
+function _cpPreview(){
+  const el=document.getElementById('cp-preview'); if(!el) return;
+  const F=sumProjectFinance(getProjects()), pick=_cpPicked(), add=pick.reduce((a,x)=>a+x.gap,0), cash=F.received-F.expensePaid;
+  const r=(l,a,b)=>`<tr><td style="padding:5px 8px">${l}</td><td style="padding:5px 8px;text-align:right">${fmtB(a)}</td><td style="padding:5px 8px;text-align:right;font-weight:800">${fmtB(b)}</td></tr>`;
+  el.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:13px;background:var(--bg2);border-radius:10px"><thead><tr style="color:var(--text2);font-size:11.5px"><th style="padding:6px 8px;text-align:left">ยอดรวมทุกงาน</th><th style="padding:6px 8px;text-align:right">ตอนนี้</th><th style="padding:6px 8px;text-align:right">หลังปรับ (${pick.length} งาน)</th></tr></thead><tbody>
+    ${r('เงินลูกค้าเข้าแล้ว',F.received,F.received+add)}${r('รอเก็บจากลูกค้า',F.outstanding,F.outstanding-add)}${r('เงินเข้า − จ่ายทีมแล้ว',cash,cash+add)}</tbody></table>`;
+  const go=document.getElementById('cp-go'); if(go) go.disabled=!pick.length;
+}
+async function applyClientPaidBulk(){
+  if(currentUser?.role!=='admin') return;
+  const pick=_cpPicked(); if(!pick.length){ toast('ยังไม่ได้เลือกงาน','warn'); return; }
+  const go=document.getElementById('cp-go'); if(go){ go.disabled=true; go.textContent='กำลังบันทึก...'; }
+  const dateOf=p=>_thToday((p.workers||[]).map(w=>w&&w.paidAt).filter(Boolean).sort().pop());
+  // งานที่ระบบปรับให้: เขียนสถานะ + ป้ายก้อนเดียว · ตรวจซ้ำกับข้อมูลล่าสุดบนเซิร์ฟเวอร์ เผื่ออีกเครื่องเพิ่งแก้
+  const auto=pick.filter(x=>x.auto), ef={};
+  const res=auto.length?await bulkMutateProjects(auto.map(x=>x.p.id), p=>{
+    if((p.autoPaid&&p.autoPaid.off)||p.isAdvancePaid||p.projStatus==='cancelled'||!_isProjectFullyPaid(p)) return;
+    if(p.autoPaid){ p.autoPaid.client=true; ef[p.id]={clientOn:true}; return; }   // รอบก่อนบันทึกค้างครึ่งทาง → เติมส่วนที่ขาด
+    ef[p.id]=_autoPaidMark(p); }):{failed:[]};
+  const bad=new Set(res.failed), up={}, paid=[];
+  const flag=p=>{ const d=dateOf(p); up['misc/cpaid_'+p.id]=true; up['misc/cpaid_date_'+p.id]=d; paid.push([p.id,d]); };
+  auto.forEach(x=>{ if(!bad.has(x.p.id) && ef[x.p.id] && ef[x.p.id].clientOn) flag(x.p); });
+  pick.filter(x=>!x.auto).forEach(x=>flag(x.p));
+  try{ if(_fbDatabase && paid.length) await _fbDatabase.ref().update(up); }
+  catch(e){ toast('⚠️ บันทึก "ลูกค้าจ่ายแล้ว" ไม่สำเร็จ: '+(e.message||'')+' — กดปรับอีกครั้งได้','error'); if(go){ go.disabled=false; go.textContent='✅ ลองอีกครั้ง'; } return; }
+  paid.forEach(([id,d])=>{ ls('client_paid_'+id,true); ls('client_paid_date_'+id,d); });
+  const done=Object.keys(ef).filter(id=>!bad.has(id)), n=done.length+pick.filter(x=>!x.auto).length;
+  try{ logAudit('client.paid.bulk','ระบบ','ปรับย้อนหลัง ลูกค้าจ่ายแล้ว '+n+' งาน'); }catch(e){}
   document.getElementById('tag-overlay')?.remove();
-  toast('🧾 บันทึกว่าลูกค้าจ่ายแล้ว '+pick.length+' งาน','success');
-  try{ renderQueue(); }catch(e){} try{ if(window._currentPage==='dashboard') renderDash(); }catch(e){}
+  toast('🧾 ปรับแล้ว '+n+' งาน'+(n<pick.length?' · ข้าม '+(pick.length-n)+' งานที่ข้อมูลเพิ่งเปลี่ยนหรือบันทึกไม่ได้':'')+' · อิโมจิห้องจะทยอยเปลี่ยนเบื้องหลัง', n<pick.length?'warn':'success');
+  _emojiEnqueue(done);
+  _refreshMoneyPages();
 }
 function toggleClientPaid(projId) {
   const current = ls('client_paid_'+projId);
@@ -18915,9 +18805,7 @@ function toggleClientPaid(projId) {
   } else {
     // Toggle on — record date
     const today = new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
-    ls('client_paid_'+projId, true);
-  if(_fbDatabase){const _cpv=ls('client_paid_'+projId);_fbDatabase.ref('misc/cpaid_'+projId).set(_cpv!==null?_cpv:null).catch(()=>{}); }
-    ls('client_paid_date_'+projId, today);
+    _setClientPaid(projId, true, today);
     toast('✅ บันทึก: รับเงินจากลูกค้าแล้ว · '+today, 'success');
     renderQueue();
   }
@@ -18925,15 +18813,16 @@ function toggleClientPaid(projId) {
 
 async function confirmClientUnpaid(projId, toastEl) {
   toastEl?.remove();
-  localStorage.removeItem('guin3_client_paid_'+projId);
-  localStorage.removeItem('guin3_client_paid_date_'+projId);
-  // ─ ลบใน Firebase ด้วย — ไม่งั้น listener จะดึงกลับมาหลัง reload ─
-  if(_fbDatabase){
-    _fbDatabase.ref('misc/cpaid_'+projId).remove().catch(()=>{});
-    _fbDatabase.ref('misc/cpaid_date_'+projId).remove().catch(()=>{});
+  const p=getProjects().find(x=>x.id===projId);
+  // จ่ายทีมครบแล้วแต่เจ้าของบอกว่าลูกค้ายังไม่จ่าย → จำไว้ ระบบจะไม่ติ๊กทับ
+  if(p && ((p.autoPaid&&!p.autoPaid.off) || _isProjectFullyPaid(p))){
+    let ef=null;
+    const r=await saveProjectMerge(projId, f=>{ ef=_autoPaidRevert(f); f.autoPaid={off:true}; });
+    if(!r.ok){ toast('บันทึกไม่สำเร็จ: '+(r.error?.message||''),'error'); return; }
+    if(ef.emoji) _emojiEnqueue([projId]);
   }
-  // 🛡️ เดิม: ดึงสถานะ "จ่ายแล้ว" ของทีมทุกคนกลับเป็นอนุมัติ + ลบเลขใบสำคัญ/วันที่จ่าย → งานที่จ่ายนานแล้วเด้งกลับเข้าคิว
-  //    ยกเลิกพฤติกรรมนี้: เงินที่โอนให้ทีมไปแล้วเป็นเรื่องจริง ไม่ขึ้นกับสถานะรับเงินจากลูกค้า
+  _setClientPaid(projId,false);
+  // 🛡️ ไม่แตะสถานะจ่ายของทีม: เงินที่โอนให้ทีมไปแล้วเป็นเรื่องจริง ไม่ขึ้นกับสถานะรับเงินจากลูกค้า
   toast('↩️ เปลี่ยนเป็น "ลูกค้ายังไม่จ่าย" แล้ว · สถานะจ่ายของทีมไม่เปลี่ยน', 'info');
   renderQueue();
 }
@@ -21243,6 +21132,112 @@ window._profitState = {
   charts: {},
 };
 
+// ค่าจ้างทีมของงานตามสูตรกลาง — ให้ตารางด้านล่างรวมแล้วเท่ากับการ์ดด้านบน
+const _profCost=p=>getProjectFinance(p).expense;
+
+// ══ 💰 สรุปการเงิน (ธ.ค. 2569) — หน้านี้ + 4 ช่องบนหน้าแรกใช้ตัวเลขชุดเดียวกัน ══
+//    เงินคงเหลือ + รอเก็บ − ค้างจ่ายทีม = กำไร (ยกเว้นงานที่ลูกค้าจ่ายเกินบิล)
+const _FIN_C=['#3987e5','#199e70','#c98500','#d55181','#9085e9','#7c8794'];
+function _finModel(list, all){   // all = ไม่ได้กรองอยู่ → หักค่าใช้จ่ายบริษัทได้ (ค่าใช้จ่ายบริษัทไม่ผูกกับงาน)
+  const L=(list||[]).filter(p=>p&&p.projStatus!=='cancelled').map(p=>({p, f:getProjectFinance(p), sent:p.projStatus==='done'||p.projStatus==='paid'}));
+  const F=sumProjectFinance(list), co=all?sumCompanyExpenses():0, S=(f)=>L.reduce((a,x)=>a+f(x),0);
+  return {L, F, co, all, cash:F.received-F.expensePaid-co, profit:F.profitBilled-co, dueSent:S(x=>x.sent?x.f.outstanding:0), oweSent:S(x=>x.sent?x.f.expensePending:0)};
+}
+const _finIsAll=list=>list.length===getProjects().length;
+// นิยามของทุกตัวเลข: ชื่อ · ยอด · คิดจากอะไร · ยอดต่องาน · เครื่องหมายค่าใช้จ่ายบริษัท
+function _finDefs(m){ const F=m.F, co=m.all?' − ค่าใช้จ่ายบริษัท':''; return {
+  profit:['กำไรทั้งหมด', m.profit, 'รายได้รวม − ค่าจ้างทีม'+co, x=>x.f.profitBilled, -1],
+  bill:['รายได้รวม', F.billed, 'ยอดตามบิลทุกงาน รวมที่ยังไม่ได้เก็บ', x=>x.f.billed, 0],
+  cost:['รายจ่ายรวม', F.expense+m.co, m.all?'ค่าจ้างทีม + ค่าใช้จ่ายบริษัท':'ค่าจ้างทีมของงานที่แสดง', x=>x.f.expense, 1],
+  rec:['รับแล้ว', F.received, 'เงินที่ติ๊กว่าลูกค้าจ่ายแล้ว', x=>x.f.received, 0],
+  paid:['จ่ายทีม', F.expensePaid, 'ค่าจ้างที่จ่ายแล้ว หลังหักภาษี', x=>x.f.expensePaid, 0],
+  co:['ค่าใช้จ่ายบริษัท', m.co, 'รายการที่บันทึกไว้ในค่าใช้จ่ายบริษัท', null, 0],
+  cash:['เงินคงเหลือ', m.cash, 'รับแล้ว − จ่ายทีม'+co, x=>x.f.received-x.f.expensePaid, -1],
+  due:['รอเก็บจริง', F.outstanding, 'ยอดบิล − เงินที่รับแล้ว', x=>x.f.outstanding, 0],
+  owe:['ค้างจ่ายทีม', F.expensePending, 'ค่าจ้างที่ยังไม่ได้จ่าย หลังหักภาษี', x=>x.f.expensePending, 0] }; }
+const _finTable=(head,rows,foot)=>`<table class="fp-tb"><thead><tr>${head.map((h,i)=>`<th${i?' class="r"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')||'<tr><td>ไม่มีรายการ</td></tr>'}</tbody><tfoot><tr>${foot.map((h,i)=>`<td${i?' class="r"':''}>${h}</td>`).join('')}</tr></tfoot></table>`;
+const _finJobCell=p=>`<td><button class="fp-lnk" onclick="document.getElementById('tag-overlay')?.remove();openProjDetail('${esc(p.id)}')">${esc(projDisp(p))}</button><div class="fp-s">${esc(p.client||'ไม่ระบุลูกค้า')} · ${_PST_LABEL[p.projStatus||'notstarted']||''}${p.isAdvancePaid?' · บ.สำรองจ่าย':''}</div></td>`;
+function _finSafe(){ if(!document.body.classList.contains('safe-mode')) return false; toast('🔒 ปิด Safe Mode ก่อนจึงจะดูรายละเอียดได้','info'); return true; }
+// กดตัวเลข → รายการงานที่รวมกันได้ยอดนั้น · home = เปิดจากหน้าแรก (นับทุกงาน)
+function openFinDrill(k, home){
+  if(currentUser?.role!=='admin' || _finSafe()) return;
+  const list=home?getProjects():_profGetFilteredProjs(), m=_finModel(list, home||_finIsAll(list)), [t,v,d,f,sg]=_finDefs(m)[k];
+  let rows;
+  if(k==='co') rows=(m.all?getCompanyExpenses():[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(e=>`<tr><td>${esc(e.label||'(ไม่มีชื่อ)')}<div class="fp-s">${fmtDate(e.date)||'ไม่ระบุวันที่'}</div></td><td class="r">${fmtB(parseFloat(e.amount)||0)}</td></tr>`);
+  else { rows=m.L.map(x=>[x,f(x)]).filter(r=>r[1]).sort((a,b)=>b[1]-a[1]).map(([x,n])=>`<tr>${_finJobCell(x.p)}<td class="r">${fmtB(n)}</td></tr>`);
+    if(sg && m.co) rows.push(`<tr><td>ค่าใช้จ่ายบริษัท</td><td class="r">${fmtB(sg*m.co)}</td></tr>`); }
+  const wht=(k==='cash'||k==='profit') && m.F.whtHeld ? `<div class="fp-s" style="margin-top:8px">ค่าจ้างคิดหลังหักภาษี · ภาษีที่หักจากทีมไว้ ${fmtB(m.F.whtHeld)} ต้องนำส่งสรรพากร ถ้านำส่งแล้วให้บันทึกในค่าใช้จ่ายบริษัท</div>`:'';
+  _tagOverlayShow(t+' '+fmtB(v), `<div class="fp-s">${d}</div>${wht}${_finTable(['รายการ','จำนวน'],rows,['รวม',fmtB(v)])}${home?`<div style="text-align:right;margin-top:10px"><button class="btn btn-outline btn-sm" onclick="document.getElementById('tag-overlay')?.remove();nav('profit')">เปิดหน้าสรุปการเงิน</button></div>`:''}`, 640);
+}
+function openFinClient(i){
+  const c=(window._finCl||[])[i]; if(!c || _finSafe()) return; const S=f=>fmtB(c.L.reduce((a,x)=>a+f(x.f),0));
+  _tagOverlayShow(esc(c.n), _finTable(['งาน','รายได้','รับแล้ว','กำไร'], c.L.slice().sort((a,b)=>b.f.billed-a.f.billed).map(x=>`<tr>${_finJobCell(x.p)}<td class="r">${fmtB(x.f.billed)}</td><td class="r">${fmtB(x.f.received)}</td><td class="r">${fmtB(x.f.profitBilled)}</td></tr>`),
+    ['รวม',S(f=>f.billed),S(f=>f.received),S(f=>f.profitBilled)])+'<div class="fp-s" style="margin-top:8px">กำไรในตารางนี้ยังไม่หักค่าใช้จ่ายบริษัท</div>', 720);
+}
+// ยอดรายเดือน 12 เดือนล่าสุด · job = ตามเดือนของงาน · cash = ตามวันที่เงินเข้าออกจริง
+function _finMonths(m){
+  const now=new Date(), M=[...Array(12)].map((_,i)=>{ const d=new Date(now.getFullYear(),now.getMonth()-11+i,1); return {k:d.getFullYear()*12+d.getMonth(), l:_TX_TM[d.getMonth()], y:d.getFullYear()+543, bill:0, profit:0, inc:0, out:0}; });
+  const at=d=>{ if(!d) return null; const t=new Date(d); return isNaN(t)?null:M.find(x=>x.k===t.getFullYear()*12+t.getMonth())||null; };
+  const put=(d,k,v)=>{ const x=at(d); if(x) x[k]+=v; };
+  let noDate=0;
+  m.L.forEach(({p,f})=>{
+    const d=p.deadline||p.date||p.startDate||p.createdAt; if(!d||isNaN(new Date(d))) noDate++;
+    put(d,'bill',f.billed); put(d,'profit',f.profitBilled);
+    getProjectIncomeEvents(p).forEach(e=>put(e.date,'inc',e.amount));
+    const tax=p.tax||{}; (p.workers||[]).forEach(w=>{ if(w&&w.status==='paid') put(w.paidAt||p.deadline,'out',Math.round((w.amount||0)*(1-(parseFloat(tax[(w.slot||'').split('-')[0]])||0)/100))); });
+  });
+  if(m.all) getCompanyExpenses().forEach(e=>{ const v=parseFloat(e.amount)||0; put(e.date,'profit',-v); put(e.date,'out',v); });
+  return {M, noDate};
+}
+const _finDS=(l,c,d,pt)=>({label:l,data:d,borderColor:c,backgroundColor:c+'1f',borderWidth:2,tension:.3,cubicInterpolationMode:'monotone',fill:true,pointRadius:pt?4:0,pointHoverRadius:6,pointBackgroundColor:c,pointBorderWidth:0});
+const _finOpt=y=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>' '+x.dataset.label+' '+fmtB(x.raw)}}},
+  scales:{y,x:{grid:{display:false},border:{display:false},ticks:{font:{family:'Kanit',size:11},color:getComputedStyle(document.documentElement).getPropertyValue('--text2').trim()}}}});
+function _finChart(key, id, cfg){ const c=window._profitState.charts; if(c[key]) c[key].destroy(); c[key]=null; const el=document.getElementById(id); if(el && typeof Chart!=='undefined') c[key]=new Chart(el,cfg); }
+const _finSeries=()=>window._profitState.tv==='cash'?[['เงินเข้า',_FIN_C[0],'inc'],['เงินออก',_FIN_C[2],'out']]:[['รายได้',_FIN_C[0],'bill'],['กำไร',_FIN_C[1],'profit']];
+function _finTrend(v, r){
+  const st=window._profitState, m=window._finM; if(!m) return; if(v) st.tv=v; if(r) st.tr=r;
+  const cash=st.tv==='cash', S=_finSeries(), D=m.mon.M.slice(-(st.tr||12)), sum=k=>D.reduce((a,x)=>a+x[k],0);
+  document.querySelectorAll('#fin-top [data-tv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tv===(st.tv||'job'))); document.querySelectorAll('#fin-top [data-tr]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tr===(st.tr||12)));
+  document.getElementById('fp-tt').textContent=cash?'เงินเข้าออกจริง':'แนวโน้มรายได้และกำไร';
+  document.getElementById('fp-tl').innerHTML=S.map(([l,c,k])=>`<span style="--k:${c}">${l} <b data-money>${fmtB(sum(k))}</b></span>`).join('');
+  const got=sum(S[0][2]), all=cash?m.F.received:m.F.billed;
+  document.getElementById('fp-tf').textContent=(cash?'นับตามวันที่โอนจริง':'นับตามเดือนส่งงาน')+(Math.abs(got-all)<1?' · ครบทุกงาน':` · แสดง ${fmtB(got)} จากทั้งหมด ${fmtB(all)}`)+(!cash&&m.mon.noDate?` · ไม่มีวันที่ ${m.mon.noDate} งาน`:'');
+  const y=_finOpt({beginAtZero:true,border:{display:false},grid:{color:'rgba(128,150,180,.14)'},ticks:{maxTicksLimit:6,font:{family:'Kanit',size:11},color:getComputedStyle(document.documentElement).getPropertyValue('--text2').trim(),callback:n=>(n<0?'−':'')+'฿'+(Math.abs(n)>=1000?(Math.abs(n)/1000).toLocaleString()+'k':Math.abs(n))}});
+  _finChart('trend','profit-trend-chart',{type:'line',data:{labels:D.map(x=>x.l),datasets:S.map(([l,c,k])=>_finDS(l,c,D.map(x=>x[k]),1))},options:y});
+}
+function openFinMonths(){
+  const m=window._finM; if(!m || _finSafe()) return; const S=_finSeries(), D=m.mon.M.slice(-(window._profitState.tr||12)), t=k=>fmtB(D.reduce((a,x)=>a+x[k],0));
+  _tagOverlayShow(document.getElementById('fp-tt').textContent, _finTable(['เดือน',S[0][0],S[1][0]], D.map(x=>`<tr><td>${x.l} ${x.y}</td><td class="r">${fmtB(x[S[0][2]])}</td><td class="r">${fmtB(x[S[1][2]])}</td></tr>`), ['รวม',t(S[0][2]),t(S[1][2])]), 520);
+}
+function _finMid(i){ const c=(window._finCl||[])[i], el=document.getElementById('fp-mid'); if(c&&el) el.innerHTML=`<span class="fp-s">${esc(c.n)}</span><b>${c.pct}%</b>`; }
+function _finRender(list){
+  const box=document.getElementById('fin-top'); if(!box) return;
+  const m=window._finM=_finModel(list,_finIsAll(list)), K=_finDefs(m), F=m.F; m.mon=_finMonths(m);
+  // ลูกค้า 5 อันดับแรก + อื่น ๆ
+  const by={}; m.L.forEach(x=>{ const n=String(x.p.client||'').trim()||'(ไม่ระบุ)'; (by[n]=by[n]||{n,L:[]}).L.push(x); });
+  let cl=Object.values(by); cl.forEach(c=>{ c.v=c.L.reduce((a,x)=>a+x.f.billed,0); }); cl.sort((a,b)=>b.v-a.v);
+  if(cl.length>6) cl=[...cl.slice(0,5),{n:`อื่น ๆ (${cl.length-5} ราย)`,L:cl.slice(5).flatMap(c=>c.L)}];
+  cl.forEach(c=>{ c.v=c.L.reduce((a,x)=>a+x.f.billed,0); c.d=c.L.reduce((a,x)=>a+x.f.outstanding,0); c.pct=F.billed?Math.round(c.v/F.billed*100):0; }); window._finCl=cl;
+  const neg=n=>n<0?' neg':'', fl=(k,c)=>`<button class="fp-f${k==='cash'?' end':''}" onclick="openFinDrill('${k}')"><span class="fp-s">${K[k][0]}</span><span class="v ${c}">${fmtB(K[k][1])}</span></button>`, op=x=>`<span class="op">${x}</span>`;
+  const half=(k,parts,extra)=>`<button class="fp-c fp-half" onclick="openFinDrill('${k}')"><b>${K[k][0]}</b><span class="v out">${fmtB(K[k][1])}</span><span class="fp-bar">${parts.map(([,v,c])=>v>0?`<i style="flex:${v};background:${c}"></i>`:'').join('')}</span><span class="fp-lg">${parts.map(([l,v,c])=>`<span style="--k:${c}">${l} ${fmtB(v)}</span>`).join('')}${extra||''}</span></button>`;
+  box.innerHTML=`<div class="fp-g">
+    <div class="fp-c fp-hero"><span class="fp-d">กำไรทั้งหมด</span><button class="v${neg(m.profit)}" onclick="openFinDrill('profit')">${fmtB(m.profit)}</button><span><b class="${m.profit<0?'neg':'in'}">กำไร ${F.billed?(m.profit/F.billed*100).toFixed(1):'0'}%</b> <span class="fp-d">ของรายได้ · ${m.L.length} งาน</span></span><span class="fp-s">${K.profit[2]}${m.all?'':' · กรองอยู่ จึงไม่รวมค่าใช้จ่ายบริษัท'}</span><div class="fp-cv" style="height:130px;margin-top:auto"><canvas id="profit-mini-chart" role="img" aria-label="กำไรรายเดือน 12 เดือนล่าสุด"></canvas></div></div>
+    <button class="fp-c fp-kpi" onclick="openFinDrill('bill')"><span class="fp-d">${K.bill[0]}</span><span class="v">${fmtB(F.billed)}</span><span class="fp-s">${K.bill[2]}</span></button>
+    <button class="fp-c fp-kpi" onclick="openFinDrill('cost')"><span class="fp-d">${K.cost[0]}</span><span class="v">${fmtB(K.cost[1])}</span><span class="fp-s">ทีม ${fmtB(F.expense)}${m.all?' · บริษัท '+fmtB(m.co):''}</span></button>
+    <div class="fp-c fp-flow"><div><b>กระแสเงินสด</b><div class="fp-s">เฉพาะเงินที่เข้าและออกแล้วจริง${F.whtHeld?' · มีภาษีที่หักจากทีมไว้ '+fmtB(F.whtHeld)+' ต้องนำส่ง':''}</div></div><div class="fp-fr">${fl('rec','in')}${op('−')}${fl('paid','out')}${m.all?op('−')+fl('co','out'):''}${op('=')}${fl('cash',neg(m.cash))}</div></div>
+    ${half('due',[['ส่งงานแล้ว ตามเก็บได้เลย',m.dueSent,_FIN_C[2]],['ยังทำอยู่',F.outstanding-m.dueSent,_FIN_C[0]]],F.overdue?`<span style="--k:var(--red)">ในนี้เลยกำหนดงวด ${fmtB(F.overdue)}</span>`:'')}
+    ${half('owe',[['งานส่งแล้ว เตรียมจ่าย',m.oweSent,_FIN_C[2]],['งานยังทำอยู่',F.expensePending-m.oweSent,_FIN_C[0]]])}
+    <div class="fp-c fp-t7"><div class="fp-hd"><b id="fp-tt"></b><div class="fp-seg"><button data-tv="job" onclick="_finTrend('job')">รายได้และกำไร</button><button data-tv="cash" onclick="_finTrend('cash')">เงินเข้าออกจริง</button></div><div class="fp-seg"><button data-tr="6" onclick="_finTrend(0,6)">6 เดือน</button><button data-tr="12" onclick="_finTrend(0,12)">12 เดือน</button></div></div>
+      <div class="fp-lg" id="fp-tl"></div><div class="fp-cv" style="height:230px;margin:8px 0"><canvas id="profit-trend-chart" role="img" aria-label="กราฟรายเดือน กดดูเป็นตารางได้"></canvas></div><div class="fp-hd fp-s" style="margin:0"><span id="fp-tf"></span><button class="fp-lnk" onclick="openFinMonths()">ดูเป็นตาราง</button></div></div>
+    <div class="fp-c fp-t5"><div class="fp-hd"><b>ลูกค้า</b></div><div class="fp-don"><div class="fp-cv" style="height:170px"><canvas id="profit-client-chart" role="img" aria-label="สัดส่วนรายได้ตามลูกค้า"></canvas><div id="fp-mid"></div></div>
+      <table class="fp-tb"><thead><tr><th>ลูกค้า</th><th class="r">รายได้</th><th class="r">รอเก็บ</th></tr></thead><tbody>${cl.map((c,i)=>`<tr onclick="openFinClient(${i})" onmouseenter="_finMid(${i})" style="cursor:pointer"><td><button class="fp-lnk fp-k" style="--k:${_FIN_C[i]}">${esc(c.n)}</button></td><td class="r">${fmtB(c.v)}</td><td class="r ${c.d?'out':'fp-d'}">${c.d?fmtB(c.d):'ครบ'}</td></tr>`).join('')}</tbody></table></div></div>
+  </div>`;
+  const M=m.mon.M;
+  _finChart('mini','profit-mini-chart',{type:'line',data:{labels:M.map(x=>x.l),datasets:[_finDS('กำไร',_FIN_C[1],M.map(x=>x.profit))]},options:_finOpt({display:false,beginAtZero:true})});
+  _finTrend(); _finMid(0);
+  _finChart('client','profit-client-chart',{type:'doughnut',data:{labels:cl.map(c=>c.n),datasets:[{data:cl.map(c=>c.v),backgroundColor:_FIN_C,borderColor:getComputedStyle(document.documentElement).getPropertyValue('--card').trim(),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,animation:false,cutout:'70%',plugins:{legend:{display:false},tooltip:{enabled:false}},onHover:(e,a)=>{ if(a[0]) _finMid(a[0].index); },onClick:(e,a)=>{ if(a[0]) openFinClient(a[0].index); }}});
+}
+
 function _profGetFilteredProjs(){
   const projs = getProjects();
   const search = (document.getElementById('profit-search')?.value || '').trim().toLowerCase();
@@ -21278,7 +21273,7 @@ function _profGetFilteredProjs(){
           if(opMatch){
             const op = opMatch[1] || '>';
             const n = parseInt(opMatch[2]);
-            const prof = (p.budget||0) - getProjExpense(p);
+            const prof = (p.budget||0) - _profCost(p);
             if(op === '>' && !(prof > n)) return false;
             if(op === '<' && !(prof < n)) return false;
             if(op === '>=' && !(prof >= n)) return false;
@@ -21316,7 +21311,7 @@ function _profGetFilteredProjs(){
       } else if(f.type === 'status'){
         const cp = !!ls('client_paid_'+p.id);
         const allPaid = (p.workers||[]).length>0 && (p.workers||[]).every(w=>w.status==='paid');
-        const hasLoss = ((p.budget||0) - getProjExpense(p)) < 0;
+        const hasLoss = ((p.budget||0) - _profCost(p)) < 0;
         if(f.value === 'waiting' && cp) return false;
         if(f.value === 'received' && !cp) return false;
         if(f.value === 'paid' && !allPaid) return false;
@@ -21328,8 +21323,8 @@ function _profGetFilteredProjs(){
 
   // sort
   filtered.sort((a,b) => {
-    const aP = (a.budget||0) - getProjExpense(a);
-    const bP = (b.budget||0) - getProjExpense(b);
+    const aP = (a.budget||0) - _profCost(a);
+    const bP = (b.budget||0) - _profCost(b);
     if(sort === 'profitDesc') return bP - aP;
     if(sort === 'profitAsc') return aP - bP;
     if(sort === 'budgetDesc') return (b.budget||0) - (a.budget||0);
@@ -21347,7 +21342,7 @@ function _profStatusBadge(p){
   const hasWorkers = workers.length > 0;
   const allPaid = hasWorkers && workers.every(w=>w.status==='paid');
   const pendingCount = workers.filter(w=>w.status!=='paid').length;
-  const prof = (p.budget||0) - getProjExpense(p);
+  const prof = (p.budget||0) - _profCost(p);
   if(prof < 0){
     return '<span style="font-size:10.5px;background:rgba(255,64,64,0.12);color:var(--red);padding:2px 8px;border-radius:10px;font-weight:700">⚠️ ขาดทุน</span>';
   }
@@ -21502,7 +21497,7 @@ function _profUpdateSelection(){
   }
   bar.style.display = 'block';
   const totalBudget = selectedProjs.reduce((a,p) => a+(p.budget||0), 0);
-  const totalCost = selectedProjs.reduce((a,p) => a+getProjExpense(p), 0);
+  const totalCost = selectedProjs.reduce((a,p) => a+_profCost(p), 0);
   const totalProfit = totalBudget - totalCost;
   // all totals for %
   const filteredAll = _profGetFilteredProjs();
@@ -21546,15 +21541,7 @@ function _txCollect(year){
   (getProjects()||[]).forEach(p=>{
     if(!p || p.projStatus==='cancelled') return;
     const cl=String(p.client||'').trim()||'(ไม่ระบุลูกค้า)';
-    const rows=Array.isArray(p.income)?p.income:[];
-    if(rows.length){
-      rows.forEach(e=>{ const d=String(e.paidAt||'').slice(0,10); if(!inY(d)) return;
-        const amt=parseFloat(e.amount)||0; put(d,p,cl,'inc',amt); put(d,p,cl,'cwht',Math.min(amt, parseFloat(e.wht)||0)); });
-    } else if(ls('client_paid_'+p.id)){
-      // โปรเจกต์ที่บันทึกรับเงินแบบเดิม (ไม่มีงวด) → ใช้วันที่กดรับเงิน
-      const d=(typeof _thaiDateToIso==='function'?_thaiDateToIso(ls('client_paid_date_'+p.id)):'') || p.deadline || p.date || '';
-      if(inY(d)) put(d,p,cl,'inc',getProjectFinance(p).received);
-    }
+    getProjectIncomeEvents(p).forEach(e=>{ if(inY(e.date)){ put(e.date,p,cl,'inc',e.amount); put(e.date,p,cl,'cwht',Math.min(e.amount,e.wht)); } });
     const tax=p.tax||{};
     (p.workers||[]).forEach(w=>{ if(!w || w.status!=='paid') return;
       const d=String(w.paidAt||'').split('T')[0] || p.deadline || ''; if(!inY(d)) return;
@@ -21673,98 +21660,7 @@ function renderProfit(){
   const sub = document.getElementById('profit-subtitle');
   if(sub) sub.textContent = `แสดง ${filtered.length} จาก ${projs.length} โปรเจกต์${window._profitState.filters.length?' · มี '+window._profitState.filters.length+' filter':''}`;
 
-  // === Totals สำหรับการ์ดหลัก (ของทั้งหมดที่ filter แล้ว) ===
-  // 💰 ใช้ฟังก์ชันกลางชุดเดียวกับ dashboard/รายงาน
-  const _F = sumProjectFinance(filtered);
-  const revenue = _F.billed, cost = _F.expense, paidCost = _F.expensePaid, pendingCost = _F.expensePending;
-  const recvRevenue = _F.received, pendingRevenue = _F.outstanding;
-  let workerCount = 0;
-  filtered.forEach(p => { if(p.projStatus!=='cancelled') workerCount += (p.workers||[]).length; });
-  const profit = revenue - cost;
-  const margin = revenue>0 ? (profit/revenue*100).toFixed(1) : 0;
-
-  // === Hero ===
-  document.getElementById('profit-hero-amount').textContent = fmtB(profit);
-  document.getElementById('profit-hero-amount').style.color = profit>=0 ? 'var(--text)' : 'var(--red)';
-  document.getElementById('profit-hero-sub').innerHTML = `<span style="color:${profit>=0?'var(--green)':'var(--red)'};font-weight:700">${profit>=0?'📈':'📉'} Margin ${margin}%</span><span style="color:var(--text2)">· ${filtered.length} โปรเจกต์ · ${workerCount} รายการ</span>`;
-
-  // === KPI ===
-  document.getElementById('profit-kpi-revenue').textContent = fmtB(revenue);
-  document.getElementById('profit-kpi-revenue-sub').textContent = `รวม Budget ${filtered.length}`;
-  document.getElementById('profit-kpi-cost').textContent = fmtB(cost);
-  document.getElementById('profit-kpi-cost-sub').textContent = `${workerCount} รายการ`;
-
-  // === Cash flow ===
-  document.getElementById('cf-pending').textContent = fmtB(pendingRevenue);
-  document.getElementById('cf-received').textContent = fmtB(recvRevenue);
-  document.getElementById('cf-paid').textContent = fmtB(paidCost);
-
-  // === Mini chart (Hero) — กำไรรายเดือน 6 เดือนล่าสุด ===
-  const now = new Date();
-  const months6 = [];
-  for(let i=5;i>=0;i--){
-    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
-    months6.push({y:d.getFullYear(), m:d.getMonth(), label:['ม.ค','ก.พ','มี.ค','เม.ย','พ.ค','มิ.ย','ก.ค','ส.ค','ก.ย','ต.ค','พ.ย','ธ.ค'][d.getMonth()]});
-  }
-  const profitByMonth = months6.map(({y,m}) => {
-    let rev=0, c=0;
-    filtered.forEach(p => {
-      const d = p.deadline||p.date||p.startDate||p.createdAt;
-      if(!d) return;
-      const dt = new Date(d);
-      if(dt.getFullYear()===y && dt.getMonth()===m){
-        rev += p.budget||0;
-        c += getProjExpense(p);
-      }
-    });
-    return {label: months6.find(x=>x.y===y&&x.m===m).label, revenue:rev, profit:rev-c};
-  });
-
-  // === Charts ===
-  if(window._profitState.charts.mini){window._profitState.charts.mini.destroy()}
-  const miniCtx = document.getElementById('profit-mini-chart');
-  if(miniCtx){
-    window._profitState.charts.mini = new Chart(miniCtx, {
-      type:'line',
-      data:{labels:profitByMonth.map(x=>x.label),datasets:[{data:profitByMonth.map(x=>x.profit),borderColor:'#0F6E56',backgroundColor:'rgba(15,110,86,0.18)',borderWidth:1.5,tension:0.4,fill:true,pointRadius:0}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{y:{display:false,beginAtZero:true},x:{display:false}}}
-    });
-  }
-
-  if(window._profitState.charts.trend){window._profitState.charts.trend.destroy()}
-  const trendCtx = document.getElementById('profit-trend-chart');
-  if(trendCtx){
-    window._profitState.charts.trend = new Chart(trendCtx, {
-      type:'line',
-      data:{
-        labels: profitByMonth.map(x=>x.label),
-        datasets:[
-          {label:'รายได้', data: profitByMonth.map(x=>x.revenue), borderColor:'#185FA5', backgroundColor:'rgba(24,95,165,0.10)', borderWidth:2, tension:0.3, fill:true, pointRadius:3, pointBackgroundColor:'#185FA5'},
-          {label:'กำไร', data: profitByMonth.map(x=>x.profit), borderColor:'#0F6E56', backgroundColor:'rgba(15,110,86,0.10)', borderWidth:2, tension:0.3, fill:true, pointRadius:3, pointBackgroundColor:'#0F6E56'}
-        ]
-      },
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.04)'},ticks:{font:{size:10},color:'#6890B8',callback:v=>'฿'+(v/1000).toFixed(0)+'k'}},x:{grid:{display:false},ticks:{font:{size:10},color:'#6890B8'}}}}
-    });
-  }
-
-  // === Client donut ===
-  const clientTotals = {};
-  filtered.forEach(p => {
-    const c = p.client||'(ไม่ระบุ)';
-    clientTotals[c] = (clientTotals[c]||0) + (p.budget||0);
-  });
-  const clientEntries = Object.entries(clientTotals).sort((a,b)=>b[1]-a[1]);
-  const colors = ['#378ADD','#1D9E75','#B4B2A9','#D85A30','#D4537E','#7F77DD'];
-  if(window._profitState.charts.client){window._profitState.charts.client.destroy()}
-  const clientCtx = document.getElementById('profit-client-chart');
-  if(clientCtx){
-    window._profitState.charts.client = new Chart(clientCtx, {
-      type:'doughnut',
-      data:{labels:clientEntries.map(x=>x[0]),datasets:[{data:clientEntries.map(x=>x[1]),backgroundColor:colors,borderWidth:0}]},
-      options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{display:false}}}
-    });
-  }
-  document.getElementById('profit-client-legend').innerHTML = clientEntries.slice(0,5).map(([n,v],i) => `<div style="display:flex;justify-content:space-between"><span style="display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:2px;background:${colors[i%colors.length]}"></span>${_escH(n)}</span><span style="font-weight:700;font-variant-numeric:tabular-nums">${fmtB(v)}</span></div>`).join('');
+  _finRender(filtered);
 
   // === Project count ===
   document.getElementById('profit-proj-count').textContent = filtered.length;
@@ -21776,7 +21672,7 @@ function renderProfit(){
   } else {
     tbody.innerHTML = filtered.map(p => {
       const budget = p.budget||0;
-      const cost = getProjExpense(p);
+      const cost = _profCost(p);
       const prof = budget - cost;
       const isSel = sel.has(p.id);
       const bg = isSel ? 'background:rgba(0,180,255,0.06)' : '';
@@ -23074,7 +22970,7 @@ function _fmtMyDeadline(it){
 
   // ─ ถ้าโปรเจกต์ถูก mark "เสร็จแล้ว" หรือ "ยกเลิก" → ไม่แสดง badge เตือน ─
   //   (ป้องกันสต๊าฟสับสนว่าเลย deadline ทั้งที่งานปิดแล้ว)
-  if(it.projStatus === 'done'){
+  if(it.projStatus === 'done' || it.projStatus === 'paid'){
     return { html: `<span style="font-size:11px;color:var(--text2)">${it.myDeadlineFmt}${timeStr}</span><span style="font-size:10px;color:var(--green);font-weight:700;margin-left:4px">✅ งานเสร็จแล้ว</span>`, days: diff };
   }
   if(it.projStatus === 'cancelled'){
@@ -23481,14 +23377,7 @@ function renderVcFinanceSummary(){
   // 💰 ได้รับ = เงินที่ "โอนเข้าจริง" (งวด income ที่ติ๊ก paidAt) ของโปรเจกต์รอบนี้เท่านั้น
   let received = 0;
   getProjects().forEach(p=>{
-    if(!roundIds.has(p.id)) return;
-    const rows = Array.isArray(p.income) ? p.income : [];
-    if(rows.length){
-      rows.forEach(e=>{ if(e.paidAt) received += (parseFloat(e.amount)||0); });
-    } else if(ls('client_paid_'+p.id)){
-      // งานเก่าที่ไม่มีงวด income แต่ติ๊ก "รับเงินจากลูกค้าแล้ว" → ใช้งบเต็ม
-      received += (p.budget||0);
-    }
+    if(roundIds.has(p.id)) received += getProjectFinance(p).received;
   });
   const profit = received - toPay;   // กำไรคงเหลือรอบนี้ = ได้รับ − จ่ายทีม
   const card = (icon,label,val,color,sub)=>`<div class="stat-card" style="padding:14px;border-color:${color}55">
@@ -27739,7 +27628,8 @@ function renderAdminSigWidget() {
 
 
 async function saveProjStatus(projId, status) {
-  const result = await saveProjectMerge(projId, (p)=>{ p.projStatus = status; });
+  const result = await saveProjectMerge(projId, (p)=>{ p.projStatus = status;
+    if(p.autoPaid && !p.autoPaid.off){ p.autoPaid.status=false; p.autoPaid.touched=true; } });
   if(!result.ok){ toast('บันทึกไม่สำเร็จ: '+(result.error?.message||''),'error'); return; }
   updateQueueBadge();
   // 🐧 อิโมจิหน้าชื่อหมวดห้องดิสเปลี่ยนตามสถานะอัตโนมัติ (ทำเงียบ ๆ เบื้องหลัง)
@@ -28404,9 +28294,12 @@ function startFirebaseSync() {
     if(snap.exists()){
       const d=snap.val();
       Object.entries(d).forEach(([k,v])=>{
-        const key=k.replace(/_/g,'.').replace('cpaid.','client_paid_');
+        // เดิมแปลงชื่อคีย์วันที่รับเงินผิด (cpaid_date_*) · ให้ตรงกับตอนโหลดครั้งแรก
+        const key=k.startsWith('cpaid_') ? 'client_paid_'+k.slice(6) : k.replace(/_/g,'.');
         ls(key,v);
       });
+      // อีกเครื่องยกเลิก "ลูกค้าจ่ายแล้ว" → เครื่องนี้ต้องหายด้วย
+      Object.keys(localStorage).filter(k=>k.startsWith('guin3_client_paid_') && !(('cpaid_'+k.slice(18)) in d)).forEach(k=>localStorage.removeItem(k));
     }
   });
   // 🎯 กระดานจัดสรรคน — ซิงก์ฉบับร่างการลากชื่อแบบเรียลไทม์ (แอดมิน/เมเนเจอร์เห็นกระดานเดียวกัน)
@@ -29323,6 +29216,12 @@ function showConflictDialog(remote, local){
 // โหลด project ล่าสุดจาก Firebase → merge field ที่เราแก้ → เขียนกลับ
 // ป้องกัน quick-edit เขียนทับ edit ใหญ่ของแอดมินอื่น
 async function saveProjectMerge(projId, mutator){
+  let ap=null;
+  const r=await _saveProjectMergeRaw(projId, p=>{ const b=_paidSlots(p); mutator(p); ap=_autoPaidStep(p,b); });
+  if(ap && r && r.ok) _autoPaidApply(projId, ap);
+  return r;
+}
+async function _saveProjectMergeRaw(projId, mutator){
   if(!_fbDatabase){
     const p = projectsCache.find(x=>x.id===projId);
     if(!p) return {ok:false, error:new Error('not found')};
@@ -29585,7 +29484,7 @@ function renderMyCalendar(){
 
       // ─ คำนวณสี+ไอคอนตามสถานะงาน (แทนที่จะใช้สีหมวด) ─
       let barBg, barIcon, barTitle, textCol = '#000';
-      const isDone = ev.projStatus === 'done' || ev.workerStatus === 'paid';
+      const isDone = ['done','paid'].includes(ev.projStatus) || ev.workerStatus === 'paid';
       const isCancelled = ev.projStatus === 'cancelled';
       const isOverdue = daysLeft < 0 && !isDone && !isCancelled;
       if(isDone){
@@ -33503,20 +33402,24 @@ function _stripLeadEmoji(s){
   try{ return String(s||'').replace(/^[\p{Extended_Pictographic}‍️]+\s*/u,''); }
   catch(e){ return String(s||''); }
 }
-async function syncProjStatusEmoji(projId, manual){
+// quiet = เรียกจากคิวอัตโนมัติ ไม่ขึ้นข้อความรายงาน · คืน 'ok' | 'skip' | 'rate' | 'fail'
+async function syncProjStatusEmoji(projId, manual, quiet){
   const p=getProjects().find(x=>x.id===projId);
-  if(!p) return;
-  if(!p.discordCategoryName){ if(manual) toast('งานนี้ยังไม่ได้ผูกหมวดหมู่ Discord กับเว็บ — สร้างห้องผ่านหน้าห้องโปรเจกต์ก่อน ระบบถึงจะรู้ว่าต้องเปลี่ยนชื่อหมวดไหน','warn'); return; }
-  const em=PROJ_STATUS_EMOJI[p.projStatus];
-  if(!em){ if(manual) toast('สถานะปัจจุบัน ("'+(p.projStatus||'ยังไม่เริ่ม')+'") ไม่มีอิโมจิกำกับ — ตั้งเป็น กำลังทำ/เสร็จแล้ว/จ่ายเงินแล้ว/ยกเลิก ก่อน','info'); return; }
+  if(!p) return 'skip';
+  if(!p.discordCategoryName){ if(manual) toast('งานนี้ยังไม่ได้ผูกหมวดหมู่ Discord กับเว็บ — สร้างห้องผ่านหน้าห้องโปรเจกต์ก่อน ระบบถึงจะรู้ว่าต้องเปลี่ยนชื่อหมวดไหน','warn'); return 'skip'; }
+  let em=PROJ_STATUS_EMOJI[p.projStatus];
+  if(!em && !manual && String(p.discordCategoryName).startsWith('🟢')) em='';   // ย้อนกลับเป็นสถานะที่ไม่มีอิโมจิ → เอา 🟢 ออก
+  if(em===undefined){ if(manual) toast('สถานะปัจจุบัน ("'+(p.projStatus||'ยังไม่เริ่ม')+'") ไม่มีอิโมจิกำกับ — ตั้งเป็น กำลังทำ/เสร็จแล้ว/จ่ายเงินแล้ว/ยกเลิก ก่อน','info'); return 'skip'; }
   const newName=em+_stripLeadEmoji(p.discordCategoryName);
-  if(newName===p.discordCategoryName){ if(manual) toast('✅ อิโมจิหมวด "'+p.discordCategoryName+'" ตรงกับสถานะอยู่แล้ว','success'); return; }
+  if(newName===p.discordCategoryName){ if(manual) toast('✅ อิโมจิหมวด "'+p.discordCategoryName+'" ตรงกับสถานะอยู่แล้ว','success'); return 'skip'; }
   try{
     const r=await callProjBot({action:'discordRenameChannel', ...(p.discordCategoryId?{channelId:p.discordCategoryId}:{categoryName:p.discordCategoryName}), newName});
     await saveProjectMerge(projId, f=>{ f.discordCategoryName=newName; if(r.channelId) f.discordCategoryId=r.channelId; });
-    toast('🐧 เปลี่ยนอิโมจิหมวดห้องดิสเป็น '+em+' ตามสถานะแล้ว','info');
+    if(!quiet) toast('🐧 เปลี่ยนอิโมจิหมวดห้องดิสเป็น '+em+' ตามสถานะแล้ว','info');
+    return 'ok';
   }catch(e){
     const msg=String(e.message||'');
+    if(quiet){ console.warn('emoji sync:', projId, msg); return msg.includes('ถี่เกินไป') ? 'rate' : 'fail'; }
     // ชื่อหมวดที่จำไว้ไม่ตรงกับในเซิร์ฟ (เว้นวรรค/อิโมจิต่างกันนิดเดียวก็ไม่เจอ) → ให้พิมพ์ใหม่ได้ทันที
     if(msg.includes('ไม่พบหมวดหมู่')){
       if(confirm('❌ หาหมวดชื่อ\n"'+p.discordCategoryName+'"\nในเซิร์ฟเวอร์ไม่เจอ — ชื่อที่จำไว้ไม่ตรงเป๊ะกับของจริง (เว้นวรรค/อิโมจิต่างนิดเดียวก็ไม่เจอ)\n\nพิมพ์/วางชื่อหมวดใหม่เลยไหม?\n(วิธีก๊อปชัวร์ ๆ: คลิกขวาชื่อหมวดใน Discord → แก้ไขหมวดหมู่ → ก๊อปจากช่องชื่อ)')){
@@ -34091,7 +33994,7 @@ const _origSaveStaff = window.saveStaff;
   </div>
 </div>
 
-<script src="scene/nd.js?v=20261212-05"></script><script src="scene/nd-profile.js?v=20261212-05"></script><script src="scene/nd-plan.js?v=20261212-05"></script><script src="scene/nd-cal.js?v=20261212-05"></script><script src="scene/nd-mobile.js?v=20261212-05"></script><script src="scene/nd-register.js?v=20261212-05"></script><script src="scene/nd-work.js?v=20261212-05"></script><script src="scene/nd-docform.js?v=20261212-05"></script><script src="scene/nd-docpdf.js?v=20261212-05"></script><script src="scene/nd-acct.js?v=20261212-05"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
+<script src="scene/nd.js?v=20261217-09"></script><script src="scene/nd-profile.js?v=20261217-09"></script><script src="scene/nd-plan.js?v=20261217-09"></script><script src="scene/nd-cal.js?v=20261217-09"></script><script src="scene/nd-mobile.js?v=20261217-09"></script><script src="scene/nd-register.js?v=20261217-09"></script><script src="scene/nd-work.js?v=20261217-09"></script><script src="scene/nd-docform.js?v=20261217-09"></script><script src="scene/nd-docpdf.js?v=20261217-09"></script><script src="scene/nd-acct.js?v=20261217-09"></script><script src="scene/nd-sched.js?v=20261217-09"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
 <script>
 /* ══ 🔄 อัปเดตอัตโนมัติ ══════════════════════════════════════════════
    ปัญหาเดิม: อัปโหลดเว็บใหม่แล้วทีมเปิดแท็บค้างไว้ / เบราว์เซอร์จำไฟล์เก่า (GitHub เก็บแคช ~10 นาที)
@@ -34103,7 +34006,7 @@ const _origSaveStaff = window.saveStaff;
    ═══════════════════════════════════════════════════════════════════ */
 // 📱 PWA: ลงทะเบียน service worker (เปิดครั้งถัดไปเร็วขึ้น + ติดตั้งเป็นแอปได้)
 if('serviceWorker' in navigator && location.protocol!=='file:'){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
-var UPD_BUILD = '20261212-05';
+var UPD_BUILD = '20261217-09';
 (function(){
   if(location.protocol==='file:') return;
   var shown=false, timer=null, left=20;
