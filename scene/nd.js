@@ -68,7 +68,7 @@ function buildNav(){
     + item('calc','calc','คำนวนราคา') + sec('บัญชี')
     + grp('fin','nd-fin','fin','บัญชี',FIN.map(([p,i,l,,b])=>item(p,i,l,b?badge(b):'')).join(''))
     + sec('ทีมงาน') + item('staff','team','จัดการทีม') + item('nd-work','profit','สรุปการทำงาน') + item('nd-price','price','เทมเพลตราคา');
-  s.innerHTML = item('home','home','หน้าแรก') + `<div class="nd-emp-nav" style="display:none">${item('nd-cal','track','ติดตามงาน')}</div>` + sec('ของฉัน')
+  s.innerHTML = item('home','home','หน้าแรก') + `<div class="nd-emp-nav" style="display:none">${item('nd-cal','track','ติดตามงาน')+item('nd-sched','clock','ตั้งเวลาโพสต์')}</div>` + sec('ของฉัน')
     + item('my-calendar','track','ปฏิทินงาน') + item('my-dashboard','money','งานของฉัน')
     + item('confirm-amount','confirm','ยืนยันยอด',badge('ca-badge-staff'))
     + item('nd-docs','docs','เอกสารของฉัน') + `<div class="nd-acct-nav" style="display:none">${item('nd-acct','docs','งานบัญชี')}</div>` + sec('อื่น ๆ') + item('nd-settings','settings','ตั้งค่า');   // 🔔 แจ้งเตือน = ปุ่มกระดิ่งท้ายเมนูอย่างเดียว (มี "ดูทั้งหมด")
