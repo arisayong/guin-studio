@@ -968,7 +968,7 @@ body.sidebar-collapsed .main-content{
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-<link rel="stylesheet" href="scene/nd.css?v=20261217-14"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
+<link rel="stylesheet" href="scene/nd.css?v=20261218-01"><!-- 🎨 ดีไซน์ใหม่ (ชั้นหน้าตา) -->
 </head>
 <body>
 
@@ -12045,7 +12045,7 @@ async function enterApp(){
     _q(()=>loadCalcDraftsFromFirebase()),
     _q(async()=>{ await loadMgrRequests(); await loadManagerUsers(); await loadMgrSuspended(); await loadTeamLeft(); }),
     ...['tags_master','brief_templates','company_expenses','payroll_profiles','payroll_runs','recruit_rounds','discord_cfg','allocdraft',
-        'announcetpl','wipecode','projposttpl','drivecfg','posttpls','posttplalias','payer_emails','payreqs','doc_company','emp_titles'].map(k=>_q(()=>fbLoadKeyed(k))),
+        'announcetpl','wipecode','projposttpl','drivecfg','posttpls','posttplalias','payer_emails','payreqs','doc_company','emp_titles',...(currentUser?.role==='admin'?['mailer_cfg']:[])].map(k=>_q(()=>fbLoadKeyed(k))),
     _first('staff'), _first('trkCards'), _first('docs'),
   ]);
   console.log('⏱️ โหลดข้อมูลเริ่มต้น', Math.round(performance.now()-_t0)+'ms');
@@ -24851,6 +24851,11 @@ async function saveMailerCfg(v){ ls('mailer_cfg',v); try{ if(typeof fbSaveKeyed=
 function _blobToBase64(blob){
   return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=rej; r.readAsDataURL(blob); });
 }
+// ลิงก์ในช่องส่งเมลเป็นตัวส่งเมลจริงไหม (ไม่ส่งเมล) · คืนข้อความบอกปัญหา หรือ '' ถ้าใช้ได้
+async function _mailerCheck(url){
+  let d; try{ d=await (await fetch(url)).json(); }catch(e){ return 'ต่อกับตัวส่งเมลไม่ได้ — เช็คอินเทอร์เน็ต และลิงก์ส่งเมลใน ⚙️'; }
+  return /mail/i.test(d&&d.service||'')?'':'ลิงก์ส่งเมลผิดตัว — เป็นลิงก์ของ "'+(d&&d.service||'ระบบอื่น')+'" ต้องใช้ลิงก์ของตัวส่งเมล';
+}
 // POST ไป Apps Script — ใช้ text/plain กัน CORS preflight (Apps Script อ่าน e.postData.contents)
 async function _mailerSend(payload){
   const cfg=getMailerCfg();
@@ -24925,6 +24930,7 @@ async function saveMailerSetup(){
   const cfg=getMailerCfg();
   cfg.url=(document.getElementById('ml-url')?.value||'').trim();
   cfg.secret=(document.getElementById('ml-secret')?.value||'').trim();
+  const bad=cfg.url?await _mailerCheck(cfg.url):''; if(bad){ const el=document.getElementById('ml-test-result'); if(el) el.innerHTML='<span style="color:var(--red)">❌ ยังไม่ได้บันทึก · '+esc(bad)+'</span>'; return; }
   await saveMailerCfg(cfg);
   toast('บันทึกแล้ว ✅','success');
 }
@@ -24933,6 +24939,7 @@ async function testMailer(){
   const url=(document.getElementById('ml-url')?.value||'').trim();
   const secret=(document.getElementById('ml-secret')?.value||'').trim();
   if(!url||!secret){ if(el) el.innerHTML='<span style="color:var(--orange)">กรอก URL + รหัสลับให้ครบก่อน</span>'; return; }
+  const bad=await _mailerCheck(url); if(bad){ if(el) el.innerHTML='<span style="color:var(--red)">❌ ยังไม่ได้บันทึก · '+esc(bad)+'</span>'; return; }
   const cfg=getMailerCfg(); cfg.url=url; cfg.secret=secret; await saveMailerCfg(cfg);
   const to=(currentUser?.email)||prompt('ส่งเมลทดสอบไปที่อีเมลไหน?','');
   if(!to){ return; }
@@ -24982,8 +24989,9 @@ async function issueAndAutoEmailAll(){
     if(confirm('ยังไม่ได้ตั้งค่าระบบส่งเมลแนบ PDF — เปิดหน้าตั้งค่าเลยไหม?')) openMailerSetup();
     return;
   }
+  if(!_vcGatherPendingByPerson().size){ toast('ไม่มีคนที่รอออกใบสำคัญจ่าย','info'); return; }
+  const _bad=await _mailerCheck(cfg.url); if(_bad){ alert('ยังไม่ได้ออกใบและยังไม่ได้บันทึกว่าจ่าย\n\n'+_bad); openMailerSetup(); return; }   // ตรวจก่อนบันทึกจ่าย
   const byPerson=_vcGatherPendingByPerson();
-  if(!byPerson.size){ toast('ไม่มีคนที่รอออกใบสำคัญจ่าย','info'); return; }
   const total=byPerson.size;
   const grand=[...byPerson.values()].reduce((a,{works})=>a+works.reduce((x,{w})=>x+(w.amount||0),0),0);
   const noEmail=[...byPerson.values()].filter(({s})=>!(s.email&&s.email.includes('@'))).length;
@@ -25448,6 +25456,7 @@ function _renderVcHistory(){
 async function _vcResendOne(docNo){
   const cfg=getMailerCfg();
   if(!cfg.url||!cfg.secret){ if(confirm('ยังไม่ได้ตั้งค่าระบบส่งเมล — เปิดหน้าตั้งค่า?')) openMailerSetup(); return; }
+  const _bad=await _mailerCheck(cfg.url); if(_bad){ alert(_bad); openMailerSetup(); return; }
   const v=(getDocsStore('vouchers')||[]).find(x=>x.docNo===docNo); if(!v) return;
   _vcProgress('run',{title:'📧 กำลังส่งเมล', sub:(v.staffNickname||v.staffName||docNo), done:0, total:1});
   const ok=await _vcSendVoucherEmail(v);
@@ -25457,6 +25466,7 @@ async function _vcResendOne(docNo){
 async function _vcResendDay(k){
   const cfg=getMailerCfg();
   if(!cfg.url||!cfg.secret){ if(confirm('ยังไม่ได้ตั้งค่าระบบส่งเมล — เปิดหน้าตั้งค่า?')) openMailerSetup(); return; }
+  const _bad=await _mailerCheck(cfg.url); if(_bad){ alert(_bad); openMailerSetup(); return; }
   const vs=(getDocsStore('vouchers')||[]).filter(v=> _vcDateKeyOf(v.createdAt||'')===k && _vcVoucherEmailStatus(v)!=='sent' && v.email && v.email.includes('@'));
   if(!vs.length){ toast('ไม่มีเมลที่ค้างของวันนี้','info'); return; }
   if(!confirm(`ส่งเมลแนบ PDF ที่ยังค้าง ${vs.length} คน ของวันนี้?`)) return;
@@ -33993,7 +34003,7 @@ const _origSaveStaff = window.saveStaff;
   </div>
 </div>
 
-<script src="scene/nd.js?v=20261217-14"></script><script src="scene/nd-profile.js?v=20261217-14"></script><script src="scene/nd-plan.js?v=20261217-14"></script><script src="scene/nd-cal.js?v=20261217-14"></script><script src="scene/nd-mobile.js?v=20261217-14"></script><script src="scene/nd-register.js?v=20261217-14"></script><script src="scene/nd-work.js?v=20261217-14"></script><script src="scene/nd-docform.js?v=20261217-14"></script><script src="scene/nd-docpdf.js?v=20261217-14"></script><script src="scene/nd-acct.js?v=20261217-14"></script><script src="scene/nd-sched.js?v=20261217-14"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
+<script src="scene/nd.js?v=20261218-01"></script><script src="scene/nd-profile.js?v=20261218-01"></script><script src="scene/nd-plan.js?v=20261218-01"></script><script src="scene/nd-cal.js?v=20261218-01"></script><script src="scene/nd-mobile.js?v=20261218-01"></script><script src="scene/nd-register.js?v=20261218-01"></script><script src="scene/nd-work.js?v=20261218-01"></script><script src="scene/nd-docform.js?v=20261218-01"></script><script src="scene/nd-docpdf.js?v=20261218-01"></script><script src="scene/nd-acct.js?v=20261218-01"></script><script src="scene/nd-sched.js?v=20261218-01"></script><!-- 🎨 ดีไซน์ใหม่: เมนูซ้าย · ฉากหน้าแรก · เมนูล่างมือถือ -->
 <script>
 /* ══ 🔄 อัปเดตอัตโนมัติ ══════════════════════════════════════════════
    ปัญหาเดิม: อัปโหลดเว็บใหม่แล้วทีมเปิดแท็บค้างไว้ / เบราว์เซอร์จำไฟล์เก่า (GitHub เก็บแคช ~10 นาที)
@@ -34005,7 +34015,7 @@ const _origSaveStaff = window.saveStaff;
    ═══════════════════════════════════════════════════════════════════ */
 // 📱 PWA: ลงทะเบียน service worker (เปิดครั้งถัดไปเร็วขึ้น + ติดตั้งเป็นแอปได้)
 if('serviceWorker' in navigator && location.protocol!=='file:'){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
-var UPD_BUILD = '20261217-14';
+var UPD_BUILD = '20261218-01';
 (function(){
   if(location.protocol==='file:') return;
   var shown=false, timer=null, left=20;
