@@ -258,6 +258,12 @@ window.ndpDcAdd=function(mode){ if(!ST.staff||ST.mode!=='admin') return; const v
     try{ logAudit('staff.edit', nm, (mode==='alt'?'เพิ่ม Discord สำรอง: ':'ผูก Discord หลัก: ')+(name||id)); }catch(e){}
     toast(mode==='alt'?'➕ เพิ่มบัญชีสำรองแล้ว':'⭐ ผูกเป็นบัญชีหลักแล้ว','success'); open('admin', s.id);
   }catch(e){ toast('ผูกไม่สำเร็จ: '+e.message,'error'); } };
+// 📎 แอดมินใส่ลิงก์เอกสารเอง (คนนอกทีมที่ไม่ได้ส่งผ่านฟอร์ม) · เก็บช่องเดียวกับที่ฟอร์มเติมให้
+const DOCS=[['docContract','📄 สัญญา'],['docIdCopy','🪪 สำเนาบัตรประชาชน'],['docBankCopy','🏦 สำเนาหน้าบัญชี']];
+function docsHTML(){ if(ST.mode!=='admin'||!ST.staff) return '';
+  return `<div class="ndp-card"><div class="ndp-ch"><h3>เอกสาร (สัญญา · สำเนาบัตร · สำเนาบัญชี)</h3><span class="muted">เห็นเฉพาะแอดมิน</span></div><div class="ndp-cb ndp-grid2">
+    ${DOCS.map(([k,l])=>`<div class="ndp-f full"><label>${l}</label><div style="display:flex;gap:6px;align-items:center"><input data-doc="${k}" value="${esc(ST.docs[k]||'')}" placeholder="วางลิงก์ไฟล์ เช่น ลิงก์ Google Drive (ขึ้นต้น https://)" style="flex:1">${safeUrl(ST.docs[k])?`<a class="btn btn-outline btn-sm" href="${esc(safeUrl(ST.docs[k]))}" target="_blank" rel="noopener">เปิดดู</a>`:''}</div></div>`).join('')}
+    <div class="ndp-f full"><span class="hint">อัปโหลดไฟล์ไว้ใน Google Drive ของสตูดิโอ แล้วคัดลอกลิงก์มาวาง · ใส่ครบ 3 ช่อง ระบบจะนับว่าส่งเอกสารแล้ว · ลบลิงก์ออก = เอาเอกสารนั้นออก</span></div></div></div>`; }
 function rolesHTML(){
   if(ST.mode==='admin'){
     const acc=ST.acct, isMgr=acc&&acc.role==='manager';
@@ -337,7 +343,7 @@ function render(host){
     </div></div>`:'';
   const secs=SECTIONS.map(sec=>sec.t==='ROLES'?rolesHTML():`<div class="ndp-card"><div class="ndp-ch"><h3>${esc(sec.t)}</h3>${sec.sub?`<span class="muted">${esc(sec.sub)}</span>`:''}</div>
       <div class="ndp-cb ndp-grid2">${sec.f.map(fieldHTML).join('')}</div></div>`).join('');
-  host.innerHTML=`<div class="ndp-wrap">${sideHTML()}<div class="ndp-main">${summary}${secs}</div></div>
+  host.innerHTML=`<div class="ndp-wrap">${sideHTML()}<div class="ndp-main">${summary}${secs}${docsHTML()}</div></div>
     <div class="ndp-savebar" id="ndp-savebar"><span>มีการแก้ไขที่ยังไม่บันทึก</span><button class="btn btn-outline" type="button" id="ndp-undo">ยกเลิก</button><button class="btn btn-blue" type="button" id="ndp-save">💾 บันทึก</button></div>`;
   wire(host);
 }
@@ -347,6 +353,7 @@ function topSaveState(){ const on=!!(ST&&ST.dirty&&ST.mode==='admin');
 function markDirty(){ ST.dirty=true; $('ndp-savebar')?.classList.add('show'); topSaveState(); }
 function wire(host){
   host.querySelectorAll('[data-f]').forEach(el=>{ el.addEventListener('input',()=>{ ST.vals[el.dataset.f]=el.value; markDirty(); }); el.addEventListener('change',()=>{ ST.vals[el.dataset.f]=el.value; markDirty(); }); });
+  host.querySelectorAll('[data-doc]').forEach(el=>el.addEventListener('input',()=>{ ST.docs[el.dataset.doc]=el.value; markDirty(); }));
   host.querySelectorAll('[data-role]').forEach(el=>el.addEventListener('change',()=>{ const c=el.dataset.role;
     ST.roles=el.checked?[...new Set([...ST.roles,c])]:ST.roles.filter(x=>x!==c); el.parentElement.classList.toggle('on',el.checked); markDirty(); }));
   $('ndp-sysrole')?.addEventListener('change',markDirty);
@@ -384,7 +391,7 @@ async function open(mode, staffId){
   const roles=staff?[...new Set((staff.categories&&staff.categories.length?staff.categories:[staff.category]).filter(Boolean))]:[];
   const rq=(acct&&acct.roleReq)||{};
   ST={mode, staff, acct, uid:mode==='self'?cu.uid:(acct&&acct.uid), vals, roles, pendAdd:mode==='self'?(rq.add||[]).slice():[], pendDel:mode==='self'?(rq.del||[]).slice():[],
-      photo:mode==='self'?(cu.photoURL||''):photoForAdmin(staff,acct), pendingPhoto:null, dirty:false, edit:mode==='admin'};
+      photo:mode==='self'?(cu.photoURL||''):photoForAdmin(staff,acct), pendingPhoto:null, dirty:false, edit:mode==='admin', docs:Object.fromEntries(DOCS.map(([k])=>[k,(staff&&staff[k])||'']))};
   const host=mode==='admin'?$('sd-body-1'):$('ndp-self-body');
   // หน้าโปรไฟล์ของฉัน กับหน้าข้อมูลสมาชิก (แอดมิน) ใช้ปุ่มบันทึก/ช่องกรอก id เดียวกัน → ล้างอีกหน้าทิ้งก่อน
   // ไม่งั้นแถบบันทึกไปโผล่ในหน้าที่ซ่อนอยู่ (แอดมินเปิดโปรไฟล์ตัวเองก่อน แล้วเปิดการ์ดสมาชิก = ไม่มีปุ่มบันทึก)
@@ -406,6 +413,7 @@ function readVals(){ const o={}; Object.entries(ST.vals).forEach(([k,v])=>{ if(k
 async function save(){
   const v=readVals();
   for(const k of REQ) if(!v[k]){ toast('กรุณากรอกชื่อจริงและชื่อเล่น','error'); return; }
+  if(ST.mode==='admin'){ const bad=DOCS.find(([k])=>String(ST.docs[k]||'').trim() && !safeUrl(ST.docs[k])); if(bad){ toast('ลิงก์ '+bad[1]+' ต้องขึ้นต้นด้วย https:// และไม่มีเว้นวรรค','error'); return; } }
   const btn=$('ndp-save'); if(btn){ btn.disabled=true; btn.textContent='⏳ กำลังบันทึก...'; }
   try{
     if(ST.mode==='self') await saveSelf(v); else await saveAdmin(v);
@@ -456,6 +464,9 @@ async function saveAdmin(v){
   merged.prevEmails=pe.slice(-5); merged.manualEditAt=at; merged.profile._at=at; merged.categories=ST.roles.slice();
   const sysRole=$('ndp-sysrole')?.value; if(sysRole==='manager' && !merged.categories.includes('manager')) merged.categories.push('manager');
   if(ST.pendingPhoto){ if(ST.pendingPhoto==='__REMOVE__'){ delete merged.adminPhoto; delete merged.adminPhotoAt; } else { merged.adminPhoto=ST.pendingPhoto; merged.adminPhotoAt=at; } }
+  DOCS.forEach(([k])=>{ const u=safeUrl(ST.docs[k]); if(u) merged[k]=u; else delete merged[k]; });
+  // ใส่เองครบ 3 อย่าง = ส่งเอกสารแล้ว (ที่ฟอร์มเคยนับว่าส่งแล้ว/ยกเว้น ไม่แตะ)
+  if(DOCS.every(([k])=>merged[k]) && !(merged.docForm&&(merged.docForm.sent||merged.docForm.exempt))) merged.docForm={sent:true, at, checkedAt:at, manual:true};
   writeStaff(merged, merged.categories);
   if(sysRole){ try{ await applyStaffRole(s.id, sysRole); }catch(e){} }
   // ✉️ เปลี่ยนอีเมล → ผูกบัญชีที่ใช้อีเมลใหม่ให้ทันที (+ ยกเลิกผูกบัญชีอีเมลเก่า) ไม่ต้องรอเปิดเว็บใหม่
