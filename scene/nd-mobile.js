@@ -227,7 +227,7 @@ function hdr(){ const t=tabsOf().find(x=>x[0]===S.tab)||tabsOf()[0], u=CU()||{};
   const bell=isAdm()?approvals().length:myConfirms().length;
   return `<div class="m-hd"><div class="m-logo">G</div><div style="flex:1;min-width:0"><div class="m-sub">${E(sub)}</div><div class="m-ttl">${E(TTL[S.tab]||t[1])}</div></div>
     <button class="m-ib" aria-label="แจ้งเตือน" onclick="NDM.bell()">${ic('bell',20)}${bell?`<span class="m-badge">${bell}</span>`:''}</button></div>`; }
-const TTL={cal:'ปฏิทินงาน',proj:'โปรเจกต์ทั้งหมด',assign:'มอบหมายงาน',doc:'เอกสาร',approve:'รออนุมัติ',jobs:'งานของฉัน',money:'เงินของฉัน',me:'ฉัน'};
+const TTL={cal:'ปฏิทินงาน',proj:'โปรเจกต์ทั้งหมด',assign:'มอบหมายงาน',doc:'เอกสาร',approve:'รออนุมัติ',jobs:'งานของฉัน',money:'เงินของฉัน',me:'ฉัน',team:'ข้อมูลสมาชิก'};
 function tabsHTML(){ const conf=myConfirms().length;
   return `<div class="m-tabs">${tabsOf().map(([k,l,i])=>`<button class="m-tab ${S.tab===k?'on':''}" onclick="NDM.go('${k}')">${ic(i)}<span>${l}</span>${k==='money'&&conf?`<span class="m-badge" style="top:6px;right:26%">${conf}</span>`:''}</button>`).join('')}</div>`; }
 
@@ -288,7 +288,7 @@ function sheetNew(){ const d=S.sheet.dr, f=(k,l,t)=>`<label class="m-lbl">${l}<i
     ${d.todo?f('s','วันที่','date'):`<div class="m-grid2">${f('s','วันเริ่ม','date')}${f('e','ถึงวันที่','date')}${f('time','เวลาเริ่ม','time')}${f('endTime','ถึงเวลา','time')}</div>
     ${canSeeTeam()?`<label style="display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px"><input type="checkbox" style="width:20px;height:20px" ${d.team?'checked':''} onchange="NDM.nv('team',this.checked)"> ลงปฏิทินทีม (ทุกคนเห็น)</label>`:''}`}
     <button class="m-btn m-pri" style="height:52px;font-size:16px" ${S.sheet.busy?'disabled':''} onclick="NDM.addSave()">${S.sheet.busy?'กำลังบันทึก…':'บันทึก'}</button>`; }
-function sheetMenu(){ const u=CU()||{}; return `<div class="m-h2" style="font-size:18px">${E(u.nickname||u.name||'เมนู')}</div><button class="m-btn" style="height:50px" onclick="NDM.offMode()">เปิดเว็บเต็ม (เหมือนในคอม)</button><button class="m-btn" style="height:50px;color:#ff9aa6;border-color:#5a2a33" onclick="NDM.logout()">ออกจากระบบ</button>`; }
+function sheetMenu(){ const u=CU()||{}; return `<div class="m-h2" style="font-size:18px">${E(u.nickname||u.name||'เมนู')}</div>${canMem()?`<button class="m-btn" style="height:50px" onclick="NDM.go('team')">${ic('users',18)} ข้อมูลสมาชิก</button>`:''}<button class="m-btn" style="height:50px" onclick="NDM.offMode()">เปิดเว็บเต็ม (เหมือนในคอม)</button><button class="m-btn" style="height:50px;color:#ff9aa6;border-color:#5a2a33" onclick="NDM.logout()">ออกจากระบบ</button>`; }
 function sheetEv(){ const f=evRaw(S.sheet.key); if(!f||!f.raw) return '<div class="m-mut">ไม่พบรายการ</div>'; const {sc,raw}=f, d=S.sheet.dr, ok=canEv(sc,raw), T=TG(sc==='team'?'team':'me'), cur=sc==='team'?d.cat:d.tag;
   return `<div class="m-mut">${sc==='team'?'🏢 ปฏิทินทีม':'🙋 ปฏิทินของฉัน'}${raw.byName?' · โดย '+E(raw.byName):''}</div>
     <input class="m-in" style="font-size:17px;font-weight:600" value="${E(d.title)}" ${ok?'':'disabled'} oninput="NDM.ev('title',this.value,1)">
@@ -444,6 +444,36 @@ function sheetRej(){ return `<div class="m-h2" style="font-size:18px">แจ้�
   <label class="m-lbl">ยอดที่ถูก (บาท)<input id="ndm-rj-amt" class="m-in" inputmode="decimal" placeholder="เช่น 4900"></label>
   <label class="m-lbl">เหตุผล<textarea id="ndm-rj-why" class="m-in" rows="3" placeholder="เช่น ทำไป 98 นาที ไม่ใช่ 97 นาที"></textarea></label>
   <button class="m-btn" style="height:52px;border:0;background:#d94452;color:#fff;font-weight:600;font-size:16px" onclick="NDM.cfSend()">ส่งให้แอดมินตรวจ</button>`; }
+/* ── 👥 ข้อมูลสมาชิก (แอดมิน · เมเนเจอร์) — ดูอย่างเดียว · ข้อมูลส่วนตัวมีเฉพาะที่บัญชีนั้นอ่านได้อยู่แล้ว ── */
+const canMem=()=>isAdm()||isMgr();
+const memAll=()=>{ const seen=new Set(); return (safe(()=>getAllStaff(),[])||[]).filter(s=>s&&s.id&&!seen.has(s.id)&&seen.add(s.id)); };
+const memP=s=>Object.assign({}, (s&&s.profile)||{}, s||{});
+const memCats=s=>[...new Set((s.categories&&s.categories.length?s.categories:[s.category]).filter(Boolean))].map(c=>safe(()=>CATS[c].label.replace(/^\S+\s/,''),c));
+const memLeft=s=>safe(()=>getStaffStatus(s),'active')==='resigned';
+function memRows(){ const q=String(S.tq||'').trim().toLowerCase();
+  const L=memAll().filter(s=>{ const P=memP(s); return !q||[P.nickname,P.name,P.lastName,P.nameEn,P.nickEn,P.credit,P.phone,P.email,P.discordName].some(x=>String(x||'').toLowerCase().includes(q)); })
+    .sort((a,b)=>(memLeft(a)-memLeft(b))||String(a.nickname||a.name||'').localeCompare(String(b.nickname||b.name||''),'th'));
+  return L.length?L.slice(0,300).map(s=>`<button class="m-li" onclick="NDM.mem('${A(s.id)}')"><div style="width:38px;height:38px;border-radius:19px;background:#0f2e4d;color:#6cc0ff;display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0">${E(String(s.nickname||s.name||'?').slice(0,1))}</div>
+    <div style="flex:1;min-width:0"><div class="m-ell" style="font-size:14px">${E(s.nickname||'—')} <span class="m-mut">${E(((s.name||'')+' '+(s.lastName||'')).trim())}</span></div><div class="m-mut m-ell">${E(memCats(s).join(' · ')||'—')}${memLeft(s)?' · ออกแล้ว':''}</div></div>${ic('chev',18)}</button>`).join('')
+    :'<div class="m-mut" style="padding:18px;text-align:center">ไม่พบสมาชิก</div>'; }
+function teamHTML(){ if(!canMem()) return ''; return `<input class="m-in" id="ndm-tq" type="search" placeholder="ค้นหาชื่อ ชื่อเล่น เบอร์ อีเมล" value="${E(S.tq||'')}" oninput="NDM.tq(this.value)"><div class="m-mut">ทั้งหมด ${memAll().length} คน · แตะชื่อเพื่อดูข้อมูล</div><div class="m-list" id="ndm-tl">${memRows()}</div>`; }
+function sheetMem(){ const s=memAll().find(x=>x.id===S.sheet.id); if(!s||!canMem()) return '<div class="m-mut">ไม่พบสมาชิก</div>'; const P=memP(s), df=s.docForm||{};
+  const url=u=>safe(()=>safeUrl(u),'')||'';
+  const row=(l,v,href)=>{ v=String(v||'').trim(); if(!v) return ''; return `<div class="m-li" style="min-height:46px"><div style="flex:1;min-width:0"><div class="m-mut">${l}</div><div style="font-size:14px;word-break:break-word;user-select:text;-webkit-user-select:text">${href?`<a href="${E(href)}" ${/^https:/.test(href)?'target="_blank" rel="noopener"':''} style="color:#6cc0ff">${E(v)}</a>`:E(v)}</div></div><button class="m-chip" style="height:32px;padding:0 10px;flex-shrink:0" onclick="NDM.cp('${A(v)}')">คัดลอก</button></div>`; };
+  const sec=(t,h)=>h?`<div class="m-mut" style="margin:12px 0 4px;flex-shrink:0">${t}</div><div class="m-list" style="flex-shrink:0">${h}</div>`:'';
+  const addr=P.address||[P.addr, P.moo?'หมู่ '+P.moo:'', P.sub, P.dist, P.prov, P.zip].filter(Boolean).join(' '), tel=String(P.phone||'').replace(/[^0-9+]/g,'');
+  const links=(Array.isArray(s.demoLinks)?s.demoLinks:[]).map(url).filter(Boolean);
+  const docs=[['สัญญา','docContract'],['สำเนาบัตร','docIdCopy'],['สำเนาบัญชี','docBankCopy']].filter(([,k])=>url(s[k]));
+  return `<div style="display:flex;align-items:center;gap:12px;flex-shrink:0"><div style="width:52px;height:52px;border-radius:26px;flex-shrink:0;background:#0487E2;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600">${E(String(s.nickname||s.name||'?').slice(0,1))}</div>
+    <div style="flex:1;min-width:0"><div class="m-h2" style="font-size:18px">${E(s.nickname||'—')}</div><div class="m-mut">${E(((s.name||'')+' '+(s.lastName||'')).trim())}${P.nameEn?' · '+E(P.nameEn):''}</div>
+    <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">${memCats(s).concat(s.employee?['พนักงานบริษัท']:[], memLeft(s)?['ออกแล้ว']:[]).map(t=>`<span class="m-tag" style="background:#0f2e4d;color:#6cc0ff">${E(t)}</span>`).join('')}</div></div></div>
+    ${sec('ติดต่อ', row('เบอร์โทร',P.phone,tel?'tel:'+tel:'')+row('อีเมล',P.email,P.email?'mailto:'+P.email:'')+row('LINE',P.line)+row('Discord',s.discordName||s.discordId)+row('โซเชียล',P.social,url(P.social)))}
+    ${sec('รับเงิน', row('ธนาคาร',[P.bank,P.accName].filter(Boolean).join(' · '))+row('เลขบัญชี',P.account)+row('พร้อมเพย์',P.promptpay))}
+    ${sec('ออกเอกสาร', row('เลขผู้เสียภาษี',P.taxId||P.taxid||P.idCard||P.citizenId)+row('ที่อยู่',addr)+row('วันเกิด',P.birth))}
+    ${isAdm()?sec('เอกสารสัญญา / บัตร / บัญชี', `<div class="m-li" style="min-height:46px;flex-wrap:wrap"><span style="font-size:13px;color:${df.sent?'#7fe3bd':df.sent===false?'#ff8a8f':'#9fb0c6'}">${df.sent?'ส่งแล้ว ✓':df.exempt?'ไม่ต้องส่ง':df.sent===false?'ยังไม่ได้ส่ง':'ยังไม่ได้ตรวจ'}</span>${docs.map(([l,k])=>`<a class="m-chip" style="height:32px;line-height:30px;text-decoration:none" href="${E(url(s[k]))}" target="_blank" rel="noopener">${l}</a>`).join('')}</div>`):''}
+    ${sec('ผลงาน / อื่น ๆ', links.map((u,i)=>row('ลิงก์ผลงาน '+(i+1),u,u)).join('')+row('ข้อมูลเพิ่มเติม',P.extra)+row('ไมค์ / อุปกรณ์',[P.mic,P.iface,P.software].filter(Boolean).join(' · ')))}
+    ${isAdm()?'':'<div class="m-mut" style="margin-top:10px">ข้อมูลบัญชีและเลขบัตร เห็นเฉพาะแอดมิน</div>'}`; }
+
 function meHTML(){ const u=CU()||{}, s=safe(()=>getStaffById(u.staffId),null)||{}, cats=(s.categories||[s.category]).filter(Boolean);
   const bank=s.bank||s.bankName||'', acc=String(s.account||s.bankAccount||s.promptpay||''), df=s.docForm||{};
   const row=(t,sub,go,fg)=>`<button class="m-li" onclick="NDM.full('${go}')"><div style="flex:1;min-width:0"><div style="font-size:14px">${t}</div><div style="font-size:12px;color:${fg||'#9fb0c6'}">${sub}</div></div>${ic('chev',18)}</button>`;
@@ -466,7 +496,7 @@ function todoList(){ if(!(isAdm()||isMgr()||isEmp())) return null; if(!todoOn){ 
 /* ════════ วาดหน้า ════════ */
 function body(){ switch(S.tab){
   case 'proj': return projHTML(); case 'assign': return assignHTML(); case 'doc': return docHTML(); case 'approve': return approveHTML();
-  case 'jobs': return jobsHTML(); case 'money': return moneyHTML(); case 'me': return meHTML(); default: return ''; } }
+  case 'jobs': return jobsHTML(); case 'money': return moneyHTML(); case 'me': return meHTML(); case 'team': return teamHTML(); default: return ''; } }
 function render(){ if(!ROOT) return; const keep=ROOT.querySelector('.m-body'), st=keep?keep.scrollTop:0;
   const cal=S.tab==='cal';
   ROOT.innerHTML=(cal?'':hdr())+(S.moving?`<div class="m-mvbar" style="${cal?'margin-top:calc(6px + env(safe-area-inset-top))':''}"><span style="flex:1">กำลังย้าย <b>${E(S.moving.label)}</b> · แตะวันที่จะให้ส่ง</span><button class="m-btn" style="height:34px;padding:0 12px" onclick="NDM.stopMv()">ยกเลิก</button></div>`:'')
@@ -474,7 +504,7 @@ function render(){ if(!ROOT) return; const keep=ROOT.querySelector('.m-body'), s
     +tabsHTML()+'<div id="ndm-sheet"></div>';
   const nb=ROOT.querySelector('.m-body'); if(nb&&S.keepScroll!==false) nb.scrollTop=st; S.keepScroll=true; renderSheet(); }
 function renderSheet(){ const h=$('ndm-sheet'); if(!h) return; const sh=S.sheet; if(!sh){ h.innerHTML=''; return; }
-  const inner=sh.type==='filt'?sheetFilt():sh.type==='ev'?sheetEv():sh.type==='new'?sheetNew():sh.type==='menu'?sheetMenu():sh.type==='ph'?sheetPh():sh.type==='proj'?sheetProj():sh.type==='doc'?sheetDoc():sh.type==='job'?sheetJob():sh.type==='rej'?sheetRej():'';
+  const inner=sh.type==='filt'?sheetFilt():sh.type==='ev'?sheetEv():sh.type==='new'?sheetNew():sh.type==='menu'?sheetMenu():sh.type==='ph'?sheetPh():sh.type==='proj'?sheetProj():sh.type==='doc'?sheetDoc():sh.type==='job'?sheetJob():sh.type==='rej'?sheetRej():sh.type==='mem'?sheetMem():'';
   const b=h.querySelector('.m-shb'), st=b?b.scrollTop:0;
   h.innerHTML=`<div class="m-sh"><button class="m-shx" aria-label="ปิด" onclick="NDM.close()"></button><div class="m-shb"><div class="m-grip"></div>${inner}</div></div>`;
   const nb=h.querySelector('.m-shb'); if(nb) nb.scrollTop=st; }
@@ -499,6 +529,8 @@ function bindHold(){ if(!ROOT) return;
 /* ════════ คำสั่ง ════════ */
 const NDM=window.NDM={
   render, go(t){ if(LITE&&t!=='cal'){ window.mOpen('tab='+t); return; } S.tab=t; S.sheet=null; S.moving=null; S.keepScroll=false; render(); }, set(k,v){ S[k]=v; render(); },
+  tq(v){ S.tq=v; const el=$('ndm-tl'); if(el) el.innerHTML=memRows(); }, mem(id){ S.sheet={type:'mem', id:decodeURIComponent(id)}; renderSheet(); },
+  cp(v){ v=decodeURIComponent(v); safe(()=>navigator.clipboard.writeText(v).then(()=>toastM('คัดลอกแล้ว'),()=>toastM('คัดลอกไม่ได้ กดค้างที่ข้อความเพื่อคัดลอกแทน','warn'))); },
   bell(){ if(isAdm()) NDM.go('approve'); else NDM.go('money'); },
   close(){ S.sheet=null; render(); }, menu(){ S.sheet={type:'menu'}; renderSheet(); }, sync(){ if(LITE) window.mSync(); },
   mon(n){ S.cur=new Date(S.cur.getFullYear(), S.cur.getMonth()+n, 1); render(); },
@@ -633,9 +665,9 @@ function pill(on){ let b=$('ndm-pill'); if(!on){ b&&b.remove(); return; } if(b||
 
 /* ── เริ่มทำงาน ── */
 function show(){ if(!ROOT){ ROOT=document.createElement('div'); ROOT.id='ndm'; document.body.appendChild(ROOT); bindHold(); }
-  if(!S.tab&&!LITE){ const t=new URLSearchParams(location.search).get('tab'); if(t==='approve'?isAdm():tabsOf().some(x=>x[0]===t)) S.tab=t;   // กดแท็บมาจากหน้าเล็ก
+  if(!S.tab&&!LITE){ const t=new URLSearchParams(location.search).get('tab'); if(t==='approve'?isAdm():t==='team'?canMem():tabsOf().some(x=>x[0]===t)) S.tab=t;   // กดแท็บมาจากหน้าเล็ก
     const u=CU()||{}; if(u.uid&&(isAdm()||isMgr()||u.staffId)) safe(()=>localStorage.setItem('guin3_m_last',u.uid)); }   // ครั้งหน้าเปิดหน้าเล็ก (m.html) ก่อน
-  if(!S.tab||!tabsOf().some(x=>x[0]===S.tab)&&S.tab!=='approve') S.tab=tabsOf()[0][0];
+  if(!S.tab||!tabsOf().some(x=>x[0]===S.tab)&&S.tab!=='approve'&&!(S.tab==='team'&&canMem())) S.tab=tabsOf()[0][0];
   ROOT.style.display='flex'; document.documentElement.classList.remove('ndm-wait'); calAttach(); todoList(); render(); }
 function tick(){ if(!ready()){ if(ROOT&&!CU()){ ROOT.style.display='none'; S.tab=''; } return; }
   if(!small()){ document.documentElement.classList.remove('ndm-wait'); if(ROOT&&ROOT.style.display!=='none') ROOT.style.display='none'; pill(false); return; }

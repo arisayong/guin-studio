@@ -219,7 +219,7 @@ async function whtPages(d){ await prep(); const A=await assets(); LG=safe(()=>ls
     <tr><td colspan="2" style="text-align:right;font-weight:600">รวมเงินที่จ่ายและภาษีที่หักนำส่ง <span class="gd-en">Total</span></td><td class="r"><b>${B(amt)}</b></td><td class="r"><b>${B(tx)}</b></td></tr>
     <tr><td colspan="4"><b>รวมเงินภาษีที่หักนำส่ง (ตัวอักษร)</b> (${bahtText(tx)}) <span class="gd-en">${engText(tx)}</span></td></tr></table>
    <div class="row">กองทุนประกันสังคม <span class="u">&nbsp;${d.sso?B(d.sso):'—'}&nbsp;</span> บาท · กองทุนสำรองเลี้ยงชีพ <span class="u">&nbsp;—&nbsp;</span> บาท</div>
-   <div class="row">ผู้จ่ายเงิน <span class="gd-ck">✓</span>(1) หัก ณ ที่จ่าย <span class="gd-ck"></span>(2) ออกให้ตลอดไป <span class="gd-ck"></span>(3) ออกให้ครั้งเดียว <span class="gd-ck"></span>(4) อื่น ๆ</div>
+   <div class="row">ผู้จ่ายเงิน <span class="gd-ck"></span>(1) หัก ณ ที่จ่าย <span class="gd-ck"></span>(2) ออกให้ตลอดไป <span class="gd-ck">✓</span>(3) ออกให้ครั้งเดียว <span class="gd-ck"></span>(4) อื่น ๆ</div>
    <div style="flex:1;display:grid;grid-template-columns:1fr 1fr">
     <div style="padding:8px;border-right:1px solid #111;font-size:10.5px"><b>คำเตือน</b> ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร</div>
     <div style="padding:8px;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11px">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ
